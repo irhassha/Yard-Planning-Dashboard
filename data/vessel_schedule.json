@@ -1,8 +1,38 @@
 {
-  "lastUpdated": "2026-11-28T14:36:04.632Z",
-  "totalScraped": 60,
+  "lastUpdated": "2026-11-28T22:59:52.796Z",
+  "totalScraped": 58,
   "totalFiltered": 29,
   "vessels": [
+    {
+      "vessel": "BG. LL 2517 / TB.LL LILY",
+      "line": "SSD",
+      "voyIn": "411JN",
+      "voyOut": "411JN",
+      "service": "SSD TRANS",
+      "status": "ACTIVE",
+      "etb": "2026-11-28 23:00:00",
+      "ata": "2026-11-29 00:16:00",
+      "etd": "2026-11-29 04:00:00",
+      "atd": "",
+      "openStacking": "",
+      "closingDocument": "",
+      "closingPhysic": ""
+    },
+    {
+      "vessel": "MARINA ONE",
+      "line": "HMM",
+      "voyIn": "0005S",
+      "voyOut": "0005N",
+      "service": "KIS",
+      "status": "ACTIVE",
+      "etb": "2026-11-28 21:00:00",
+      "ata": "2026-11-28 22:23:00",
+      "etd": "2026-11-29 23:00:00",
+      "atd": "",
+      "openStacking": "2026-11-21 01:00:00",
+      "closingDocument": "2026-11-26 21:00:00",
+      "closingPhysic": "2026-11-26 23:00:00"
+    },
     {
       "vessel": "IRENES RAY",
       "line": "MCC",
@@ -19,19 +49,19 @@
       "closingPhysic": "2026-11-27 07:00:00"
     },
     {
-      "vessel": "ITAL BONUS",
-      "line": "LT",
-      "voyIn": "S127",
-      "voyOut": "N127",
-      "service": "CIM",
-      "status": "ACTIVE",
-      "etb": "2026-11-27 05:00:00",
-      "ata": "2026-11-27 05:00:00",
-      "etd": "2026-11-28 22:00:00",
+      "vessel": "CAPTAIN THANASIS I",
+      "line": "MSC",
+      "voyIn": "HW648A",
+      "voyOut": "HW648A",
+      "service": "PERTIWI",
+      "status": "REGISTER",
+      "etb": "2026-12-12 22:00:00",
+      "ata": "",
+      "etd": "2026-12-13 12:00:00",
       "atd": "",
-      "openStacking": "2026-11-23 01:00:00",
-      "closingDocument": "2026-11-26 10:00:00",
-      "closingPhysic": "2026-11-26 12:00:00"
+      "openStacking": "",
+      "closingDocument": "",
+      "closingPhysic": ""
     },
     {
       "vessel": "M ATLAS",
@@ -407,36 +437,6 @@
       "openStacking": "",
       "closingDocument": "",
       "closingPhysic": ""
-    },
-    {
-      "vessel": "BG. LL 2517 / TB.LL LILY",
-      "line": "SSD",
-      "voyIn": "411JN",
-      "voyOut": "411JN",
-      "service": "SSD TRANS",
-      "status": "REGISTER",
-      "etb": "2026-11-28 23:00:00",
-      "ata": "",
-      "etd": "2026-11-29 04:00:00",
-      "atd": "",
-      "openStacking": "",
-      "closingDocument": "",
-      "closingPhysic": ""
-    },
-    {
-      "vessel": "MARINA ONE",
-      "line": "HMM",
-      "voyIn": "0005S",
-      "voyOut": "0005N",
-      "service": "KIS",
-      "status": "REGISTER",
-      "etb": "2026-11-28 21:00:00",
-      "ata": "",
-      "etd": "2026-11-29 23:00:00",
-      "atd": "",
-      "openStacking": "2026-11-21 01:00:00",
-      "closingDocument": "2026-11-26 21:00:00",
-      "closingPhysic": "2026-11-26 23:00:00"
     }
   ]
 }
