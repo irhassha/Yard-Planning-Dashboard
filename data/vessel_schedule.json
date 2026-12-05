@@ -1,8 +1,23 @@
 {
-  "lastUpdated": "2026-12-04T19:56:46.681Z",
+  "lastUpdated": "2026-12-05T04:48:02.359Z",
   "totalScraped": 61,
-  "totalFiltered": 31,
+  "totalFiltered": 30,
   "vessels": [
+    {
+      "vessel": "SPIL NISAKA",
+      "line": "MCC",
+      "voyIn": "648S",
+      "voyOut": "649W",
+      "service": "IN1",
+      "status": "ACTIVE",
+      "etb": "2026-12-05 03:00:00",
+      "ata": "2026-12-05 05:59:00",
+      "etd": "2026-12-06 22:00:00",
+      "atd": "",
+      "openStacking": "2026-11-30 01:00:00",
+      "closingDocument": "2026-12-04 03:00:00",
+      "closingPhysic": "2026-12-04 05:00:00"
+    },
     {
       "vessel": "AS PIA",
       "line": "MCC",
@@ -12,7 +27,7 @@
       "status": "ACTIVE",
       "etb": "2026-12-04 14:00:00",
       "ata": "2026-12-04 14:25:00",
-      "etd": "2026-12-05 11:00:00",
+      "etd": "2026-12-05 14:00:00",
       "atd": "",
       "openStacking": "2026-11-29 01:00:00",
       "closingDocument": "2026-12-03 16:00:00",
@@ -32,21 +47,6 @@
       "openStacking": "2026-11-26 01:00:00",
       "closingDocument": "2026-12-01 02:00:00",
       "closingPhysic": "2026-12-01 04:00:00"
-    },
-    {
-      "vessel": "JULIUS-S",
-      "line": "MCC",
-      "voyIn": "647S",
-      "voyOut": "648N",
-      "service": "IA1",
-      "status": "ACTIVE",
-      "etb": "2026-12-04 05:00:00",
-      "ata": "2026-12-04 03:10:00",
-      "etd": "2026-12-05 01:00:00",
-      "atd": "",
-      "openStacking": "2026-11-29 15:00:00",
-      "closingDocument": "2026-12-03 16:00:00",
-      "closingPhysic": "2026-12-03 18:00:00"
     },
     {
       "vessel": "MSC BREMERHAVEN V",
@@ -130,9 +130,9 @@
       "voyOut": "HW648A",
       "service": "PERTIWI",
       "status": "REGISTER",
-      "etb": "2026-12-13 23:59:00",
+      "etb": "2026-12-14 01:59:00",
       "ata": "",
-      "etd": "2026-12-14 23:00:00",
+      "etd": "2026-12-15 02:00:00",
       "atd": "",
       "openStacking": "",
       "closingDocument": "",
@@ -340,9 +340,9 @@
       "voyOut": "2633N",
       "service": "CMI2",
       "status": "REGISTER",
-      "etb": "2026-12-08 09:00:00",
+      "etb": "2026-12-08 10:00:00",
       "ata": "",
-      "etd": "2026-12-09 05:00:00",
+      "etd": "2026-12-09 07:00:00",
       "atd": "",
       "openStacking": "2026-12-03 01:00:00",
       "closingDocument": "2026-12-07 13:00:00",
@@ -370,9 +370,9 @@
       "voyOut": "648S",
       "service": "TX4",
       "status": "REGISTER",
-      "etb": "2026-12-07 07:00:00",
+      "etb": "2026-12-07 17:00:00",
       "ata": "",
-      "etd": "2026-12-08 07:00:00",
+      "etd": "2026-12-08 16:00:00",
       "atd": "",
       "openStacking": "2026-12-03 01:00:00",
       "closingDocument": "2026-12-07 18:00:00",
@@ -409,6 +409,21 @@
       "closingPhysic": "2026-12-05 15:00:00"
     },
     {
+      "vessel": "EVER BEFIT",
+      "line": "EMA",
+      "voyIn": "1219-083A",
+      "voyOut": "1219-083A",
+      "service": "JPI-A",
+      "status": "REGISTER",
+      "etb": "2026-12-06 00:00:00",
+      "ata": "",
+      "etd": "2026-12-07 09:00:00",
+      "atd": "",
+      "openStacking": "2026-12-02 01:00:00",
+      "closingDocument": "2026-12-04 21:59:00",
+      "closingPhysic": "2026-12-04 23:59:00"
+    },
+    {
       "vessel": "WAN HAI 373",
       "line": "WHL",
       "voyIn": "S031",
@@ -424,21 +439,6 @@
       "closingPhysic": "2026-12-04 23:00:00"
     },
     {
-      "vessel": "EVER BEFIT",
-      "line": "EMA",
-      "voyIn": "1219-083A",
-      "voyOut": "1219-083A",
-      "service": "JPI-A",
-      "status": "REGISTER",
-      "etb": "2026-12-05 19:00:00",
-      "ata": "",
-      "etd": "2026-12-07 03:00:00",
-      "atd": "",
-      "openStacking": "2026-12-02 01:00:00",
-      "closingDocument": "2026-12-04 21:59:00",
-      "closingPhysic": "2026-12-04 23:59:00"
-    },
-    {
       "vessel": "SITC SHIDAO",
       "line": "SIT",
       "voyIn": "2632S",
@@ -452,21 +452,6 @@
       "openStacking": "",
       "closingDocument": "",
       "closingPhysic": ""
-    },
-    {
-      "vessel": "SPIL NISAKA",
-      "line": "MCC",
-      "voyIn": "648S",
-      "voyOut": "649W",
-      "service": "IN1",
-      "status": "REGISTER",
-      "etb": "2026-12-05 03:00:00",
-      "ata": "",
-      "etd": "2026-12-06 22:00:00",
-      "atd": "",
-      "openStacking": "2026-11-30 01:00:00",
-      "closingDocument": "2026-12-04 03:00:00",
-      "closingPhysic": "2026-12-04 05:00:00"
     }
   ]
 }
