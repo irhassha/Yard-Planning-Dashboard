@@ -1,8 +1,23 @@
 {
-  "lastUpdated": "2026-12-07T17:38:25.675Z",
+  "lastUpdated": "2026-12-08T05:49:25.809Z",
   "totalScraped": 70,
   "totalFiltered": 41,
   "vessels": [
+    {
+      "vessel": "IRENES RAY",
+      "line": "MCC",
+      "voyIn": "649E",
+      "voyOut": "650N",
+      "service": "IN1",
+      "status": "ACTIVE",
+      "etb": "2026-12-08 04:00:00",
+      "ata": "2026-12-08 01:30:00",
+      "etd": "2026-12-10 07:00:00",
+      "atd": "",
+      "openStacking": "2026-12-02 01:00:00",
+      "closingDocument": "2026-12-06 09:00:00",
+      "closingPhysic": "2026-12-06 11:00:00"
+    },
     {
       "vessel": "NUUK MAERSK",
       "line": "MCC",
@@ -374,9 +389,9 @@
       "ata": "",
       "etd": "2026-12-14 23:00:00",
       "atd": "",
-      "openStacking": "",
-      "closingDocument": "",
-      "closingPhysic": ""
+      "openStacking": "2026-12-10 01:00:00",
+      "closingDocument": "2026-12-12 16:00:00",
+      "closingPhysic": "2026-12-12 18:00:00"
     },
     {
       "vessel": "MERATUS JAYAWIJAYA",
@@ -415,9 +430,9 @@
       "voyOut": "650N",
       "service": "I15",
       "status": "REGISTER",
-      "etb": "2026-12-12 21:00:00",
+      "etb": "2026-12-12 18:00:00",
       "ata": "",
-      "etd": "2026-12-13 19:00:00",
+      "etd": "2026-12-13 20:00:00",
       "atd": "",
       "openStacking": "",
       "closingDocument": "",
@@ -484,15 +499,30 @@
       "closingPhysic": "2026-12-04 15:00:00"
     },
     {
+      "vessel": "TB. MARINA 2002 - BG. BAHTERA MARINE 3001",
+      "line": "LKA",
+      "voyIn": "0826B",
+      "voyOut": "0826B",
+      "service": "LKA",
+      "status": "REGISTER",
+      "etb": "2026-12-10 17:00:00",
+      "ata": "",
+      "etd": "2026-12-10 23:00:00",
+      "atd": "",
+      "openStacking": "",
+      "closingDocument": "",
+      "closingPhysic": ""
+    },
+    {
       "vessel": "BG LL 2528 - TB LL CINDY",
       "line": "SSD",
       "voyIn": "51JN",
       "voyOut": "51JN",
       "service": "SSD TRANS",
       "status": "REGISTER",
-      "etb": "2026-12-10 14:00:00",
+      "etb": "2026-12-10 17:00:00",
       "ata": "",
-      "etd": "2026-12-10 21:00:00",
+      "etd": "2026-12-10 23:00:00",
       "atd": "",
       "openStacking": "",
       "closingDocument": "",
@@ -512,21 +542,6 @@
       "openStacking": "2026-12-06 17:00:00",
       "closingDocument": "2026-12-10 11:00:00",
       "closingPhysic": "2026-12-10 13:00:00"
-    },
-    {
-      "vessel": "TB. MARINA 2002 - BG. BAHTERA MARINE 3001",
-      "line": "LKA",
-      "voyIn": "0826B",
-      "voyOut": "0826B",
-      "service": "LKA",
-      "status": "REGISTER",
-      "etb": "2026-12-10 12:00:00",
-      "ata": "",
-      "etd": "2026-12-10 19:00:00",
-      "atd": "",
-      "openStacking": "",
-      "closingDocument": "",
-      "closingPhysic": ""
     },
     {
       "vessel": "SITC SHEKOU",
@@ -565,9 +580,9 @@
       "voyOut": "2610N",
       "service": "KCI",
       "status": "REGISTER",
-      "etb": "2026-12-09 03:00:00",
+      "etb": "2026-12-09 07:00:00",
       "ata": "",
-      "etd": "2026-12-10 09:00:00",
+      "etd": "2026-12-10 15:00:00",
       "atd": "",
       "openStacking": "2026-12-04 01:00:00",
       "closingDocument": "2026-12-08 13:00:00",
@@ -587,21 +602,6 @@
       "openStacking": "2026-12-03 01:00:00",
       "closingDocument": "2026-12-07 13:00:00",
       "closingPhysic": "2026-12-07 15:00:00"
-    },
-    {
-      "vessel": "IRENES RAY",
-      "line": "MCC",
-      "voyIn": "649E",
-      "voyOut": "650N",
-      "service": "IN1",
-      "status": "REGISTER",
-      "etb": "2026-12-08 04:00:00",
-      "ata": "",
-      "etd": "2026-12-10 07:00:00",
-      "atd": "",
-      "openStacking": "2026-12-02 01:00:00",
-      "closingDocument": "2026-12-06 09:00:00",
-      "closingPhysic": "2026-12-06 11:00:00"
     },
     {
       "vessel": "SITC SHIDAO",
