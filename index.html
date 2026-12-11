@@ -1282,7 +1282,7 @@
                             <option value="in">Group by Carrier In</option>
                             <option value="out">Group by Carrier Out</option>
                         </select>
-                        <input type="text" id="tsSearchInput" oninput="renderTsCheck()" placeholder="Search carrier / SPOD..."
+                        <input type="text" id="tsSearchInput" oninput="renderTsCheck()" placeholder="Search carrier / voyage / SPOD..."
                             class="text-sm border border-slate-200 rounded-lg px-3 py-1.5 w-52 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                         <button onclick="exportTsCheckToExcel()" class="secondary-pill text-xs !px-3 !py-1.5 font-semibold flex items-center gap-1" style="color:#059669;border-color:#a7f3d0;">
                             <span class="material-symbols-outlined text-[16px]">download</span> Excel
@@ -1295,7 +1295,9 @@
                         <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
                             <tr>
                                 <th id="tsColFirst" class="px-3 py-2 text-left border-b border-slate-200">Carrier In</th>
+                                <th id="tsColFirstVoy" class="px-3 py-2 text-left border-b border-slate-200">Voyage In</th>
                                 <th id="tsColSecond" class="px-3 py-2 text-left border-b border-slate-200">Carrier Out</th>
+                                <th id="tsColSecondVoy" class="px-3 py-2 text-left border-b border-slate-200">Voyage Out</th>
                                 <th class="px-3 py-2 text-left border-b border-slate-200">SPOD</th>
                                 <th class="px-3 py-2 text-center border-b border-slate-200">20'</th>
                                 <th class="px-3 py-2 text-center border-b border-slate-200">40'</th>
@@ -1305,7 +1307,7 @@
                             </tr>
                         </thead>
                         <tbody id="tsTableBody" class="divide-y divide-slate-100">
-                            <tr><td colspan="8" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>
+                            <tr><td colspan="10" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>
                         </tbody>
                     </table>
                 </div>

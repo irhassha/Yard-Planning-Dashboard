@@ -446,6 +446,8 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
                     voyage: String(finalVoyage || "").toUpperCase().trim(),
                     carrierIn: colMap.carrierIn !== -1 ? String(row[colMap.carrierIn] || "").toUpperCase().trim() : "",
                     carrierOut: colMap.carrierOut !== -1 ? String(row[colMap.carrierOut] || "").toUpperCase().trim() : "",
+                    voyageIn: colMap.voyageIn !== -1 ? String(row[colMap.voyageIn] || "").toUpperCase().trim() : "",
+                    voyageOut: colMap.voyageOut !== -1 ? String(row[colMap.voyageOut] || "").toUpperCase().trim() : "",
                     move: moveStr,
                     // UPDATE: Simpan Load Status
                     loadStatus: colMap.loadStatus !== -1 ? String(row[colMap.loadStatus] || "").toUpperCase() : "FULL",
@@ -5274,12 +5276,16 @@ function buildTsSummary() {
     units.forEach(it => {
         const cin = it.carrierIn || '-';
         const cout = it.carrierOut || '-';
+        const vin = it.voyageIn || '-';
+        const vout = it.voyageOut || '-';
         const spod = it.spod || '-';
         const first = groupBy === 'out' ? cout : cin;
+        const firstVoy = groupBy === 'out' ? vout : vin;
         const second = groupBy === 'out' ? cin : cout;
-        if (q && !`${cin} ${cout} ${spod}`.includes(q)) return;
-        const key = `${first}||${second}||${spod}`;
-        if (!rowsMap[key]) rowsMap[key] = { first, second, spod, c20: 0, c40: 0, c45: 0, box: 0, teu: 0 };
+        const secondVoy = groupBy === 'out' ? vin : vout;
+        if (q && !`${cin} ${vin} ${cout} ${vout} ${spod}`.includes(q)) return;
+        const key = `${first}||${firstVoy}||${second}||${secondVoy}||${spod}`;
+        if (!rowsMap[key]) rowsMap[key] = { first, firstVoy, second, secondVoy, spod, c20: 0, c40: 0, c45: 0, box: 0, teu: 0 };
         const r = rowsMap[key];
         const len = String(it.length || '').trim();
         if (len.startsWith('20')) { r.c20++; r.teu += 1; }
@@ -5289,7 +5295,8 @@ function buildTsSummary() {
     });
 
     const rows = Object.values(rowsMap).sort((a, b) =>
-        a.first.localeCompare(b.first) || a.second.localeCompare(b.second) || a.spod.localeCompare(b.spod));
+        a.first.localeCompare(b.first) || a.firstVoy.localeCompare(b.firstVoy) ||
+        a.second.localeCompare(b.second) || a.secondVoy.localeCompare(b.secondVoy) || a.spod.localeCompare(b.spod));
     return { groupBy, units, rows };
 }
 
@@ -5301,6 +5308,8 @@ function renderTsCheck() {
     const { groupBy, units, rows } = buildTsSummary();
     document.getElementById('tsColFirst').textContent = groupBy === 'out' ? 'Carrier Out' : 'Carrier In';
     document.getElementById('tsColSecond').textContent = groupBy === 'out' ? 'Carrier In' : 'Carrier Out';
+    document.getElementById('tsColFirstVoy').textContent = groupBy === 'out' ? 'Voyage Out' : 'Voyage In';
+    document.getElementById('tsColSecondVoy').textContent = groupBy === 'out' ? 'Voyage In' : 'Voyage Out';
 
     const sumOf = (list, k) => list.reduce((s, r) => s + r[k], 0);
     const kpi = (label, value, color) => `
@@ -5315,15 +5324,15 @@ function renderTsCheck() {
         kpi('Carrier Out', new Set(rows.map(r => groupBy === 'out' ? r.first : r.second)).size, 'text-slate-700');
 
     if (!window.invData || window.invData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>';
         return;
     }
     if (units.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">No transhipment units found in the Unit List.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400 italic">No transhipment units found in the Unit List.</td></tr>';
         return;
     }
     if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">No match for this search.</td></tr>';
+        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400 italic">No match for this search.</td></tr>';
         return;
     }
 
@@ -5331,12 +5340,15 @@ function renderTsCheck() {
     let i = 0;
     while (i < rows.length) {
         const first = rows[i].first;
+        const firstVoy = rows[i].firstVoy;
         const group = [];
-        while (i < rows.length && rows[i].first === first) group.push(rows[i++]);
+        while (i < rows.length && rows[i].first === first && rows[i].firstVoy === firstVoy) group.push(rows[i++]);
         group.forEach((r, idx) => {
             html += `<tr class="hover:bg-slate-50">
                 <td class="px-3 py-1.5 font-bold text-slate-800 align-top">${idx === 0 ? tsEsc(r.first) : ''}</td>
+                <td class="px-3 py-1.5 font-semibold text-slate-600 align-top">${idx === 0 ? tsEsc(r.firstVoy) : ''}</td>
                 <td class="px-3 py-1.5 text-slate-700">${tsEsc(r.second)}</td>
+                <td class="px-3 py-1.5 text-slate-600">${tsEsc(r.secondVoy)}</td>
                 <td class="px-3 py-1.5 font-semibold text-slate-700">${tsEsc(r.spod)}</td>
                 <td class="px-3 py-1.5 text-center text-slate-600">${r.c20 || '-'}</td>
                 <td class="px-3 py-1.5 text-center text-slate-600">${r.c40 || '-'}</td>
@@ -5346,7 +5358,7 @@ function renderTsCheck() {
             </tr>`;
         });
         html += `<tr class="bg-indigo-50/60 text-indigo-800 font-bold text-xs">
-            <td class="px-3 py-1.5" colspan="3">Subtotal ${tsEsc(first)}</td>
+            <td class="px-3 py-1.5" colspan="5">Subtotal ${tsEsc(first)} ${tsEsc(firstVoy)}</td>
             <td class="px-3 py-1.5 text-center">${sumOf(group, 'c20')}</td>
             <td class="px-3 py-1.5 text-center">${sumOf(group, 'c40')}</td>
             <td class="px-3 py-1.5 text-center">${sumOf(group, 'c45')}</td>
@@ -5355,7 +5367,7 @@ function renderTsCheck() {
         </tr>`;
     }
     html += `<tr class="bg-slate-800 text-white font-black">
-        <td class="px-3 py-2" colspan="3">GRAND TOTAL</td>
+        <td class="px-3 py-2" colspan="5">GRAND TOTAL</td>
         <td class="px-3 py-2 text-center">${sumOf(rows, 'c20')}</td>
         <td class="px-3 py-2 text-center">${sumOf(rows, 'c40')}</td>
         <td class="px-3 py-2 text-center">${sumOf(rows, 'c45')}</td>
@@ -5370,10 +5382,12 @@ function exportTsCheckToExcel() {
     if (rows.length === 0) { alert('No transhipment data to export.'); return; }
     const h1 = groupBy === 'out' ? 'Carrier Out' : 'Carrier In';
     const h2 = groupBy === 'out' ? 'Carrier In' : 'Carrier Out';
-    const data = [[h1, h2, 'SPOD', "20'", "40'", "45'", 'Box', 'TEU']];
-    rows.forEach(r => data.push([r.first, r.second, r.spod, r.c20, r.c40, r.c45, r.box, r.teu]));
+    const v1 = groupBy === 'out' ? 'Voyage Out' : 'Voyage In';
+    const v2 = groupBy === 'out' ? 'Voyage In' : 'Voyage Out';
+    const data = [[h1, v1, h2, v2, 'SPOD', "20'", "40'", "45'", 'Box', 'TEU']];
+    rows.forEach(r => data.push([r.first, r.firstVoy, r.second, r.secondVoy, r.spod, r.c20, r.c40, r.c45, r.box, r.teu]));
     const sum = k => rows.reduce((s, r) => s + r[k], 0);
-    data.push(['GRAND TOTAL', '', '', sum('c20'), sum('c40'), sum('c45'), sum('box'), sum('teu')]);
+    data.push(['GRAND TOTAL', '', '', '', '', sum('c20'), sum('c40'), sum('c45'), sum('box'), sum('teu')]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'TS Check');
     const d = new Date();
