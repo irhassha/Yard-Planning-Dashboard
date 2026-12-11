@@ -5265,6 +5265,17 @@ function isTranshipmentUnit(it) {
     return m.includes('trans') || m.includes('trsh') || m.includes('t/s') || m === 'ts';
 }
 
+const TS_NEED_UPDATE_CARRIER = 'VSADI';
+function tsNeedsUpdate(carrierOut) {
+    return String(carrierOut || '').toUpperCase().trim() === TS_NEED_UPDATE_CARRIER;
+}
+// Carrier Out cell: red alert when the carrier still needs updating (VSADI)
+function tsCarrierOutCell(name, baseCls, show = true) {
+    if (!tsNeedsUpdate(name)) return `<td class="px-3 py-1.5 ${baseCls}">${show ? tsEsc(name) : ''}</td>`;
+    return `<td class="px-3 py-1.5 bg-red-50 border-l-4 border-red-500 align-top">${show ? `<div class="font-bold text-red-700">${tsEsc(name)}</div>
+        <div class="inline-flex items-center gap-1 mt-0.5 px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold uppercase tracking-wide whitespace-nowrap">need update 🚨</div>` : ''}</td>`;
+}
+
 function tsEsc(s) {
     return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
 }
@@ -5298,7 +5309,7 @@ function buildTsSummary() {
     const rows = Object.values(rowsMap).sort((a, b) =>
         a.first.localeCompare(b.first) || a.firstVoy.localeCompare(b.firstVoy) ||
         a.second.localeCompare(b.second) || a.secondVoy.localeCompare(b.secondVoy) ||
-        a.pod.localeCompare(b.pod) || a.spod.localeCompare(b.spod));
+        a.spod.localeCompare(b.spod) || a.pod.localeCompare(b.pod));
     return { groupBy, units, rows };
 }
 
@@ -5335,6 +5346,11 @@ function renderTsCheck() {
         kpi('TS TEU', sumOf(rows, 'teu'), 'text-indigo-600') +
         kpi('Carrier In', new Set(rows.map(r => out ? r.second : r.first)).size, 'text-slate-700') +
         kpi('Carrier Out', new Set(rows.map(r => out ? r.first : r.second)).size, 'text-slate-700');
+    const needUpdateBox = rows.filter(r => tsNeedsUpdate(out ? r.first : r.second)).reduce((s, r) => s + r.box, 0);
+    if (needUpdateBox > 0) {
+        kpis.innerHTML += `<div class="col-span-2 md:col-span-4 flex items-center gap-2 rounded-xl border border-red-300 bg-red-50 px-4 py-2.5 text-sm font-semibold text-red-700">
+            🚨 ${needUpdateBox} box with Carrier Out <b>${TS_NEED_UPDATE_CARRIER}</b> need update</div>`;
+    }
 
     const empty = msg => `<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">${msg}</td></tr>`;
     if (!window.invData || window.invData.length === 0) { tbody.innerHTML = empty('Upload Unit List first to generate TS summary.'); return; }
@@ -5352,14 +5368,16 @@ function renderTsCheck() {
         const group = [];
         while (i < rows.length && rows[i].first === first && rows[i].firstVoy === firstVoy) group.push(rows[i++]);
         group.forEach((r, idx) => {
-            const title = `${r.first} ${r.firstVoy} (${labelIn}) → ${r.second} ${r.secondVoy} (${labelOther}) · POD ${r.pod} · SPOD ${r.spod}`;
+            const title = `${r.first} ${r.firstVoy} (${labelIn}) → ${r.second} ${r.secondVoy} (${labelOther}) · SPOD ${r.spod} · POD ${r.pod}`;
             html += `<tr class="hover:bg-slate-50">
-                <td class="px-3 py-1.5 font-bold text-slate-800 align-top">${idx === 0 ? tsEsc(r.first) : ''}</td>
+                ${out ? tsCarrierOutCell(r.first, 'font-bold text-slate-800 align-top', idx === 0)
+                      : `<td class="px-3 py-1.5 font-bold text-slate-800 align-top">${idx === 0 ? tsEsc(r.first) : ''}</td>`}
                 <td class="px-3 py-1.5 font-semibold text-slate-600 align-top">${idx === 0 ? tsEsc(r.firstVoy) : ''}</td>
-                <td class="px-3 py-1.5 text-slate-700">${tsEsc(r.second)}</td>
+                ${out ? `<td class="px-3 py-1.5 text-slate-700">${tsEsc(r.second)}</td>`
+                      : tsCarrierOutCell(r.second, 'text-slate-700')}
                 <td class="px-3 py-1.5 text-slate-600">${tsEsc(r.secondVoy)}</td>
-                <td class="px-3 py-1.5 font-semibold text-slate-700">${tsEsc(r.pod)}</td>
                 <td class="px-3 py-1.5 font-semibold text-slate-700">${tsEsc(r.spod)}</td>
+                <td class="px-3 py-1.5 font-semibold text-slate-700">${tsEsc(r.pod)}</td>
                 <td class="px-3 py-1.5 text-center font-bold text-slate-800">${tsBoxLink(title, r.units)}</td>
                 <td class="px-3 py-1.5 text-center text-slate-600">${r.teu}</td>
             </tr>`;
@@ -5383,10 +5401,11 @@ function exportTsCheckToExcel() {
     if (rows.length === 0) { alert('No transhipment data to export.'); return; }
     const out = groupBy === 'out';
     const data = [[out ? 'Carrier Out' : 'Carrier In', out ? 'Voyage Out' : 'Voyage In',
-        out ? 'Carrier In' : 'Carrier Out', out ? 'Voyage In' : 'Voyage Out', 'POD', 'SPOD', 'Box', 'TEU']];
-    rows.forEach(r => data.push([r.first, r.firstVoy, r.second, r.secondVoy, r.pod, r.spod, r.box, r.teu]));
+        out ? 'Carrier In' : 'Carrier Out', out ? 'Voyage In' : 'Voyage Out', 'SPOD', 'POD', 'Box', 'TEU', 'Remark']];
+    rows.forEach(r => data.push([r.first, r.firstVoy, r.second, r.secondVoy, r.spod, r.pod, r.box, r.teu,
+        tsNeedsUpdate(out ? r.first : r.second) ? 'NEED UPDATE' : '']));
     const sum = k => rows.reduce((s, r) => s + r[k], 0);
-    data.push(['GRAND TOTAL', '', '', '', '', '', sum('box'), sum('teu')]);
+    data.push(['GRAND TOTAL', '', '', '', '', '', sum('box'), sum('teu'), '']);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'TS Check');
     XLSX.writeFile(wb, `NPCT1_TS_Check_${tsDateStamp()}.xlsx`);
@@ -5404,9 +5423,9 @@ function tsUnitRow(it) {
     const slot = it._raw_slot || (it.block ? `${it.block}-${it.slot}-${it.row}` : '');
     return [it.unit || '-', it.length || '-', it.conttype || '-', it.loadStatus || '-',
         it.carrierIn || '-', it.voyageIn || '-', it.carrierOut || '-', it.voyageOut || '-',
-        it.pod || '-', it.spod || '-', slot || '-'];
+        it.spod || '-', it.pod || '-', slot || '-'];
 }
-const TS_UNIT_HEADERS = ['Unit', 'Size', 'Type', 'Load Status', 'Carrier In', 'Voyage In', 'Carrier Out', 'Voyage Out', 'POD', 'SPOD', 'Slot'];
+const TS_UNIT_HEADERS = ['Unit', 'Size', 'Type', 'Load Status', 'Carrier In', 'Voyage In', 'Carrier Out', 'Voyage Out', 'SPOD', 'POD', 'Slot'];
 
 function openTsUnitList(idx) {
     const entry = window._tsUnitLists[idx];
@@ -5417,7 +5436,9 @@ function openTsUnitList(idx) {
     document.getElementById('tsUnitCount').textContent = `${units.length} container${units.length === 1 ? '' : 's'}`;
     document.getElementById('tsUnitTableBody').innerHTML = units.map((it, n) => `<tr class="hover:bg-slate-50">
         <td class="py-2 px-3 text-center text-slate-400">${n + 1}</td>
-        ${tsUnitRow(it).map((v, c) => `<td class="py-2 px-3 ${c === 0 ? 'font-bold text-slate-800 font-mono' : 'text-slate-600'} whitespace-nowrap">${tsEsc(v)}</td>`).join('')}
+        ${tsUnitRow(it).map((v, c) => (c === 6 && tsNeedsUpdate(v))
+            ? `<td class="py-2 px-3 bg-red-50 border-l-4 border-red-500 whitespace-nowrap"><span class="font-bold text-red-700">${tsEsc(v)}</span> <span class="ml-1 px-1.5 py-0.5 rounded bg-red-600 text-white text-[10px] font-bold uppercase">need update 🚨</span></td>`
+            : `<td class="py-2 px-3 ${c === 0 ? 'font-bold text-slate-800 font-mono' : 'text-slate-600'} whitespace-nowrap">${tsEsc(v)}</td>`).join('')}
     </tr>`).join('');
     const modal = document.getElementById('tsUnitModal');
     modal.classList.remove('hidden');
@@ -5433,8 +5454,8 @@ function closeTsUnitList() {
 function exportTsUnitListToExcel() {
     if (!tsCurrentUnitList || tsCurrentUnitList.units.length === 0) return;
     const units = [...tsCurrentUnitList.units].sort((a, b) => String(a.unit || '').localeCompare(String(b.unit || '')));
-    const data = [[tsCurrentUnitList.title], [], ['No', ...TS_UNIT_HEADERS]];
-    units.forEach((it, n) => data.push([n + 1, ...tsUnitRow(it)]));
+    const data = [[tsCurrentUnitList.title], [], ['No', ...TS_UNIT_HEADERS, 'Remark']];
+    units.forEach((it, n) => data.push([n + 1, ...tsUnitRow(it), tsNeedsUpdate(it.carrierOut) ? 'NEED UPDATE' : '']));
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'TS Containers');
     XLSX.writeFile(wb, `NPCT1_TS_Containers_${tsDateStamp()}.xlsx`);
