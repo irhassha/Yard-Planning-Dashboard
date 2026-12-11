@@ -444,6 +444,8 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
                     length: colMap.length !== -1 ? String(row[colMap.length] || "") : "20",
                     carrier: String(finalCarrier || "").toUpperCase().trim(),
                     voyage: String(finalVoyage || "").toUpperCase().trim(),
+                    carrierIn: colMap.carrierIn !== -1 ? String(row[colMap.carrierIn] || "").toUpperCase().trim() : "",
+                    carrierOut: colMap.carrierOut !== -1 ? String(row[colMap.carrierOut] || "").toUpperCase().trim() : "",
                     move: moveStr,
                     // UPDATE: Simpan Load Status
                     loadStatus: colMap.loadStatus !== -1 ? String(row[colMap.loadStatus] || "").toUpperCase() : "FULL",
@@ -494,6 +496,7 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
             renderEmptySummary(); // FUNGSI BARU DIPANGGIL DISINI
             if (typeof renderYardMap === 'function') renderYardMap();
             if (typeof renderYardTemplateTab === 'function') renderYardTemplateTab();
+            renderTsCheck();
             const projectionBody = document.getElementById('projectionBody');
             if (projectionBody) projectionBody.innerHTML = '<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400 italic">Upload Preplan to generate projection.</td></tr>';
 
@@ -3266,23 +3269,23 @@ async function sendAiChatMessage(event) {
 
 function switchTab(t) {
     if (t === 'empty') t = 'analytics';
-    ['overview', 'analytics', 'clash', 'projection', 'yardmap', 'replan', 'template', 'traffic'].forEach(id => {
+    ['overview', 'analytics', 'clash', 'projection', 'yardmap', 'replan', 'tscheck', 'template', 'traffic'].forEach(id => {
         const tabEl = document.getElementById('tab-' + id);
         const btnEl = document.getElementById('btn-' + id);
 
-        if (tabEl && btnEl) {
-            tabEl.classList.add('hidden');
-            btnEl.classList.replace('active', 'inactive');
-        }
+        // Some tabs (e.g. Yard Template) have no button in the tab bar — they open from the logo menu.
+        if (tabEl) tabEl.classList.add('hidden');
+        if (btnEl) btnEl.classList.replace('active', 'inactive');
     });
 
     // Aktifkan tab yang dipilih
     const targetTab = document.getElementById('tab-' + t);
     const targetBtn = document.getElementById('btn-' + t);
 
-    if (targetTab && targetBtn) {
+    if (targetTab) {
+        window.currentActiveTab = t;
         targetTab.classList.remove('hidden');
-        targetBtn.classList.replace('inactive', 'active');
+        if (targetBtn) targetBtn.classList.replace('inactive', 'active');
         targetTab.classList.add('animate-fade-in');
 
         // Initialize block selection for projection tab
@@ -3293,6 +3296,7 @@ function switchTab(t) {
         if (t === 'yardmap' && typeof renderYardMap === 'function') {
             setTimeout(renderYardMap, 100);
         }
+        if (t === 'tscheck') renderTsCheck();
         // Initialize yard template tab
         if (t === 'template' && typeof renderYardTemplateTab === 'function') {
             setTimeout(renderYardTemplateTab, 100);
@@ -3569,7 +3573,7 @@ async function generatePDFReport(sectionNotes = {}) {
 
     await new Promise(r => setTimeout(r, 80));
 
-    const originalActiveTab = document.querySelector('.tab-btn.active')?.id.replace('btn-', '') || 'overview';
+    const originalActiveTab = window.currentActiveTab || document.querySelector('.tab-btn.active')?.id.replace('btn-', '') || 'overview';
 
     try {
         const { jsPDF } = window.jspdf;
@@ -5211,6 +5215,174 @@ function openLongstayModal() {
     document.getElementById('longstayModal').classList.remove('hidden');
     document.getElementById('longstayModal').classList.add('flex');
 }
+
+// --- Header logo dropdown menu ---
+function setLogoMenuOpen(open) {
+    const dd = document.getElementById('logoMenuDropdown');
+    const btn = document.getElementById('logoMenuBtn');
+    const chev = document.getElementById('logoMenuChevron');
+    if (!dd) return;
+    dd.classList.toggle('hidden', !open);
+    if (btn) btn.setAttribute('aria-expanded', open ? 'true' : 'false');
+    if (chev) chev.classList.toggle('rotate-180', open);
+}
+
+function toggleLogoMenu(e) {
+    if (e) e.stopPropagation();
+    const dd = document.getElementById('logoMenuDropdown');
+    setLogoMenuOpen(dd && dd.classList.contains('hidden'));
+}
+
+function logoMenuAction(action) {
+    setLogoMenuOpen(false);
+    if (action === 'longstay') {
+        openLongstayModal();
+    } else if (action === 'template') {
+        switchTab('template');
+        const tabs = document.getElementById('stickyTabContainer');
+        if (tabs) tabs.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }
+}
+
+document.addEventListener('click', (e) => {
+    const menu = document.getElementById('logoMenu');
+    if (menu && !menu.contains(e.target)) setLogoMenuOpen(false);
+});
+document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') setLogoMenuOpen(false);
+});
+
+window.toggleLogoMenu = toggleLogoMenu;
+window.logoMenuAction = logoMenuAction;
+
+// --- TS CHECK: Transhipment summary by Carrier In / Carrier Out / SPOD ---
+function isTranshipmentUnit(it) {
+    const m = String(it.move || '').toLowerCase().trim();
+    return m.includes('trans') || m.includes('trsh') || m.includes('t/s') || m === 'ts';
+}
+
+function tsEsc(s) {
+    return String(s).replace(/[&<>"']/g, ch => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[ch]));
+}
+
+function buildTsSummary() {
+    const groupBy = document.getElementById('tsGroupBy')?.value || 'in';
+    const q = (document.getElementById('tsSearchInput')?.value || '').toUpperCase().trim();
+    const units = (window.invData || []).filter(isTranshipmentUnit);
+
+    const rowsMap = {};
+    units.forEach(it => {
+        const cin = it.carrierIn || '-';
+        const cout = it.carrierOut || '-';
+        const spod = it.spod || '-';
+        const first = groupBy === 'out' ? cout : cin;
+        const second = groupBy === 'out' ? cin : cout;
+        if (q && !`${cin} ${cout} ${spod}`.includes(q)) return;
+        const key = `${first}||${second}||${spod}`;
+        if (!rowsMap[key]) rowsMap[key] = { first, second, spod, c20: 0, c40: 0, c45: 0, box: 0, teu: 0 };
+        const r = rowsMap[key];
+        const len = String(it.length || '').trim();
+        if (len.startsWith('20')) { r.c20++; r.teu += 1; }
+        else if (len.startsWith('45')) { r.c45++; r.teu += 2; }
+        else { r.c40++; r.teu += 2; }
+        r.box++;
+    });
+
+    const rows = Object.values(rowsMap).sort((a, b) =>
+        a.first.localeCompare(b.first) || a.second.localeCompare(b.second) || a.spod.localeCompare(b.spod));
+    return { groupBy, units, rows };
+}
+
+function renderTsCheck() {
+    const tbody = document.getElementById('tsTableBody');
+    const kpis = document.getElementById('tsKpis');
+    if (!tbody || !kpis) return;
+
+    const { groupBy, units, rows } = buildTsSummary();
+    document.getElementById('tsColFirst').textContent = groupBy === 'out' ? 'Carrier Out' : 'Carrier In';
+    document.getElementById('tsColSecond').textContent = groupBy === 'out' ? 'Carrier In' : 'Carrier Out';
+
+    const sumOf = (list, k) => list.reduce((s, r) => s + r[k], 0);
+    const kpi = (label, value, color) => `
+        <div class="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
+            <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${label}</div>
+            <div class="text-2xl font-black ${color}">${value}</div>
+        </div>`;
+    kpis.innerHTML =
+        kpi('TS Box', sumOf(rows, 'box'), 'text-indigo-600') +
+        kpi('TS TEU', sumOf(rows, 'teu'), 'text-indigo-600') +
+        kpi('Carrier In', new Set(rows.map(r => groupBy === 'out' ? r.second : r.first)).size, 'text-slate-700') +
+        kpi('Carrier Out', new Set(rows.map(r => groupBy === 'out' ? r.first : r.second)).size, 'text-slate-700');
+
+    if (!window.invData || window.invData.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>';
+        return;
+    }
+    if (units.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">No transhipment units found in the Unit List.</td></tr>';
+        return;
+    }
+    if (rows.length === 0) {
+        tbody.innerHTML = '<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">No match for this search.</td></tr>';
+        return;
+    }
+
+    let html = '';
+    let i = 0;
+    while (i < rows.length) {
+        const first = rows[i].first;
+        const group = [];
+        while (i < rows.length && rows[i].first === first) group.push(rows[i++]);
+        group.forEach((r, idx) => {
+            html += `<tr class="hover:bg-slate-50">
+                <td class="px-3 py-1.5 font-bold text-slate-800 align-top">${idx === 0 ? tsEsc(r.first) : ''}</td>
+                <td class="px-3 py-1.5 text-slate-700">${tsEsc(r.second)}</td>
+                <td class="px-3 py-1.5 font-semibold text-slate-700">${tsEsc(r.spod)}</td>
+                <td class="px-3 py-1.5 text-center text-slate-600">${r.c20 || '-'}</td>
+                <td class="px-3 py-1.5 text-center text-slate-600">${r.c40 || '-'}</td>
+                <td class="px-3 py-1.5 text-center text-slate-600">${r.c45 || '-'}</td>
+                <td class="px-3 py-1.5 text-center font-bold text-slate-800">${r.box}</td>
+                <td class="px-3 py-1.5 text-center text-slate-600">${r.teu}</td>
+            </tr>`;
+        });
+        html += `<tr class="bg-indigo-50/60 text-indigo-800 font-bold text-xs">
+            <td class="px-3 py-1.5" colspan="3">Subtotal ${tsEsc(first)}</td>
+            <td class="px-3 py-1.5 text-center">${sumOf(group, 'c20')}</td>
+            <td class="px-3 py-1.5 text-center">${sumOf(group, 'c40')}</td>
+            <td class="px-3 py-1.5 text-center">${sumOf(group, 'c45')}</td>
+            <td class="px-3 py-1.5 text-center">${sumOf(group, 'box')}</td>
+            <td class="px-3 py-1.5 text-center">${sumOf(group, 'teu')}</td>
+        </tr>`;
+    }
+    html += `<tr class="bg-slate-800 text-white font-black">
+        <td class="px-3 py-2" colspan="3">GRAND TOTAL</td>
+        <td class="px-3 py-2 text-center">${sumOf(rows, 'c20')}</td>
+        <td class="px-3 py-2 text-center">${sumOf(rows, 'c40')}</td>
+        <td class="px-3 py-2 text-center">${sumOf(rows, 'c45')}</td>
+        <td class="px-3 py-2 text-center">${sumOf(rows, 'box')}</td>
+        <td class="px-3 py-2 text-center">${sumOf(rows, 'teu')}</td>
+    </tr>`;
+    tbody.innerHTML = html;
+}
+
+function exportTsCheckToExcel() {
+    const { groupBy, rows } = buildTsSummary();
+    if (rows.length === 0) { alert('No transhipment data to export.'); return; }
+    const h1 = groupBy === 'out' ? 'Carrier Out' : 'Carrier In';
+    const h2 = groupBy === 'out' ? 'Carrier In' : 'Carrier Out';
+    const data = [[h1, h2, 'SPOD', "20'", "40'", "45'", 'Box', 'TEU']];
+    rows.forEach(r => data.push([r.first, r.second, r.spod, r.c20, r.c40, r.c45, r.box, r.teu]));
+    const sum = k => rows.reduce((s, r) => s + r[k], 0);
+    data.push(['GRAND TOTAL', '', '', sum('c20'), sum('c40'), sum('c45'), sum('box'), sum('teu')]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'TS Check');
+    const d = new Date();
+    const ts = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+    XLSX.writeFile(wb, `NPCT1_TS_Check_${ts}.xlsx`);
+}
+
+window.renderTsCheck = renderTsCheck;
+window.exportTsCheckToExcel = exportTsCheckToExcel;
 
 function closeLongstayModal() {
     document.getElementById('longstayModal').classList.remove('flex');

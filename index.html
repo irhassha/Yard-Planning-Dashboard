@@ -60,9 +60,27 @@
             <input type="file" id="fileInv" accept=".csv, .xlsx, .xls" hidden>
             <input type="file" id="scheduleInput" accept=".xlsx, .csv" hidden>
             <header class="flex justify-between items-center mb-12">
-                <div class="flex items-center gap-3 text-white font-bold text-lg md:text-xl cursor-pointer" onclick="openLongstayModal()" title="View Longstay Report">
-                    <img src="logo.png" alt="Logo" class="w-10 h-10 rounded-xl shadow-lg border border-white/20" />
-                    NPCT1
+                <div id="logoMenu" class="relative">
+                    <button id="logoMenuBtn" type="button" onclick="toggleLogoMenu(event)"
+                        class="flex items-center gap-3 text-white font-bold text-lg md:text-xl cursor-pointer rounded-2xl pr-2 hover:bg-white/10 transition-colors"
+                        title="Menu" aria-haspopup="true" aria-expanded="false" aria-controls="logoMenuDropdown">
+                        <img src="logo.png" alt="Logo" class="w-10 h-10 rounded-xl shadow-lg border border-white/20" />
+                        NPCT1
+                        <span id="logoMenuChevron" class="material-symbols-outlined text-[20px] text-white/80 transition-transform duration-200">expand_more</span>
+                    </button>
+                    <div id="logoMenuDropdown" role="menu"
+                        class="hidden absolute left-0 top-full mt-2 w-60 bg-white rounded-2xl shadow-2xl border border-slate-200 p-1.5 z-[300]">
+                        <button type="button" role="menuitem" onclick="logoMenuAction('longstay')"
+                            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors text-left">
+                            <span class="material-symbols-outlined text-[20px] text-red-500">hourglass_bottom</span>
+                            Import Longstay Report
+                        </button>
+                        <button type="button" role="menuitem" onclick="logoMenuAction('template')"
+                            class="w-full flex items-center gap-3 px-3 py-2.5 rounded-xl text-sm font-semibold text-slate-700 hover:bg-slate-100 transition-colors text-left">
+                            <span class="material-symbols-outlined text-[20px] text-sky-600">edit_note</span>
+                            Yard Template
+                        </button>
+                    </div>
                 </div>
                 <div class="flex flex-wrap items-center justify-end gap-2">
                     <button onclick="document.getElementById('fileInv').click()" class="cta-upload-btn">
@@ -110,10 +128,9 @@
                         class="tab-btn inactive replan-trigger shrink-0" title="Smart Replan"><span
                             class="material-symbols-outlined text-lg">view_column</span> <span
                             class="sidebar-text whitespace-nowrap">Smart Replan</span></button>
-                    <button onclick="switchTab('template')" id="btn-template"
-                        class="tab-btn inactive template-trigger shrink-0" title="Yard Template"><span
-                            class="material-symbols-outlined text-lg">edit_note</span> <span
-                            class="sidebar-text whitespace-nowrap">Yard Template</span></button>
+                    <button onclick="switchTab('tscheck')" id="btn-tscheck" class="tab-btn inactive shrink-0"
+                        title="TS Check"><span class="material-symbols-outlined text-lg">sync_alt</span> <span
+                            class="sidebar-text whitespace-nowrap">TS Check</span></button>
                     <button onclick="switchTab('traffic')" id="btn-traffic"
                         class="tab-btn inactive ops-traffic-trigger shrink-0" title="Ops Traffic"><span
                             class="material-symbols-outlined text-lg">traffic</span> <span
@@ -1249,6 +1266,52 @@
         </div>
 
         <!-- TAB 8: YARD TEMPLATE -->
+        <!-- TS CHECK TAB -->
+        <div id="tab-tscheck" class="hidden animate-fade-in mt-4">
+            <div class="glass-panel rounded-2xl p-4 sm:p-6 shadow-sm border border-slate-200 bg-white space-y-5">
+                <div class="flex flex-col md:flex-row md:items-center md:justify-between gap-3">
+                    <div>
+                        <h2 class="text-lg font-bold text-slate-800 flex items-center gap-2">
+                            <span class="material-symbols-outlined text-indigo-600">sync_alt</span> Transhipment Check
+                        </h2>
+                        <p class="text-xs text-slate-500 mt-0.5">Summary of all transhipment units by Carrier In, Carrier Out and SPOD.</p>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <select id="tsGroupBy" onchange="renderTsCheck()"
+                            class="text-sm border border-slate-200 rounded-lg px-3 py-1.5 bg-white text-slate-700 focus:outline-none focus:ring-2 focus:ring-indigo-200">
+                            <option value="in">Group by Carrier In</option>
+                            <option value="out">Group by Carrier Out</option>
+                        </select>
+                        <input type="text" id="tsSearchInput" oninput="renderTsCheck()" placeholder="Search carrier / SPOD..."
+                            class="text-sm border border-slate-200 rounded-lg px-3 py-1.5 w-52 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
+                        <button onclick="exportTsCheckToExcel()" class="secondary-pill text-xs !px-3 !py-1.5 font-semibold flex items-center gap-1" style="color:#059669;border-color:#a7f3d0;">
+                            <span class="material-symbols-outlined text-[16px]">download</span> Excel
+                        </button>
+                    </div>
+                </div>
+                <div id="tsKpis" class="grid grid-cols-2 md:grid-cols-4 gap-3"></div>
+                <div class="overflow-x-auto rounded-xl border border-slate-200">
+                    <table class="w-full text-sm">
+                        <thead class="bg-slate-50 text-slate-600 text-xs uppercase tracking-wider">
+                            <tr>
+                                <th id="tsColFirst" class="px-3 py-2 text-left border-b border-slate-200">Carrier In</th>
+                                <th id="tsColSecond" class="px-3 py-2 text-left border-b border-slate-200">Carrier Out</th>
+                                <th class="px-3 py-2 text-left border-b border-slate-200">SPOD</th>
+                                <th class="px-3 py-2 text-center border-b border-slate-200">20'</th>
+                                <th class="px-3 py-2 text-center border-b border-slate-200">40'</th>
+                                <th class="px-3 py-2 text-center border-b border-slate-200">45'</th>
+                                <th class="px-3 py-2 text-center border-b border-slate-200">Box</th>
+                                <th class="px-3 py-2 text-center border-b border-slate-200">TEU</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tsTableBody" class="divide-y divide-slate-100">
+                            <tr><td colspan="8" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+
         <div id="tab-template" class="hidden animate-fade-in mt-4">
             <div id="captureAreaTemplate" class="space-y-4">
 
