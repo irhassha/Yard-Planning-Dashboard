@@ -304,7 +304,7 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
 
             let hIdx = -1;
             // UPDATE: Tambahkan loadStatus, dg, reefer ke colMap
-            let colMap = { block: -1, length: -1, carrier: -1, carrierIn: -1, carrierOut: -1, voyage: -1, voyageIn: -1, voyageOut: -1, move: -1, slot: -1, row: -1, loadStatus: -1, service: -1, line: -1, arrivalDate: -1, oog: -1, spod: -1, wtcl: -1, conttype: -1, unitheight: -1, unit: -1, goods: -1, dg: -1, reefer: -1 };
+            let colMap = { block: -1, length: -1, carrier: -1, carrierIn: -1, carrierOut: -1, voyage: -1, voyageIn: -1, voyageOut: -1, move: -1, slot: -1, row: -1, loadStatus: -1, service: -1, line: -1, arrivalDate: -1, oog: -1, spod: -1, pod: -1, wtcl: -1, conttype: -1, unitheight: -1, unit: -1, goods: -1, dg: -1, reefer: -1 };
 
             for (let i = 0; i < Math.min(json.length, 30); i++) {
                 let rStr = json[i].map(c => cleanStr(c)).join(" ");
@@ -346,6 +346,7 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
 
                         // Replan fields
                         if (cReplanKey === "spod") colMap.spod = idx;
+                        if (cReplanKey === "pod") colMap.pod = idx;
                         if (cReplanKey === "wtcl") colMap.wtcl = idx;
                         if (cReplanKey === "conttype") colMap.conttype = idx;
                         if (cReplanKey === "unitheight" || c === "height") colMap.unitheight = idx;
@@ -461,6 +462,7 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
                     _raw_slot: slotStr,
                     unit: colMap.unit !== -1 ? String(row[colMap.unit] || "").toUpperCase().trim() : "",
                     spod: colMap.spod !== -1 ? String(row[colMap.spod] || "").toUpperCase().trim() : "",
+                    pod: colMap.pod !== -1 ? String(row[colMap.pod] || "").toUpperCase().trim() : "",
                     wtcl: colMap.wtcl !== -1 ? String(row[colMap.wtcl] || "").toUpperCase().trim() : "",
                     conttype: colMap.conttype !== -1 ? String(row[colMap.conttype] || "").toUpperCase().trim() : "",
                     unitheight: colMap.unitheight !== -1 ? String(row[colMap.unitheight] || "").toUpperCase().trim() : "",
@@ -5278,26 +5280,35 @@ function buildTsSummary() {
         const cout = it.carrierOut || '-';
         const vin = it.voyageIn || '-';
         const vout = it.voyageOut || '-';
+        const pod = it.pod || '-';
         const spod = it.spod || '-';
         const first = groupBy === 'out' ? cout : cin;
         const firstVoy = groupBy === 'out' ? vout : vin;
         const second = groupBy === 'out' ? cin : cout;
         const secondVoy = groupBy === 'out' ? vin : vout;
-        if (q && !`${cin} ${vin} ${cout} ${vout} ${spod}`.includes(q)) return;
-        const key = `${first}||${firstVoy}||${second}||${secondVoy}||${spod}`;
-        if (!rowsMap[key]) rowsMap[key] = { first, firstVoy, second, secondVoy, spod, c20: 0, c40: 0, c45: 0, box: 0, teu: 0 };
+        if (q && !`${cin} ${vin} ${cout} ${vout} ${pod} ${spod} ${it.unit || ''}`.includes(q)) return;
+        const key = `${first}||${firstVoy}||${second}||${secondVoy}||${pod}||${spod}`;
+        if (!rowsMap[key]) rowsMap[key] = { first, firstVoy, second, secondVoy, pod, spod, box: 0, teu: 0, units: [] };
         const r = rowsMap[key];
-        const len = String(it.length || '').trim();
-        if (len.startsWith('20')) { r.c20++; r.teu += 1; }
-        else if (len.startsWith('45')) { r.c45++; r.teu += 2; }
-        else { r.c40++; r.teu += 2; }
+        r.teu += String(it.length || '').trim().startsWith('20') ? 1 : 2;
         r.box++;
+        r.units.push(it);
     });
 
     const rows = Object.values(rowsMap).sort((a, b) =>
         a.first.localeCompare(b.first) || a.firstVoy.localeCompare(b.firstVoy) ||
-        a.second.localeCompare(b.second) || a.secondVoy.localeCompare(b.secondVoy) || a.spod.localeCompare(b.spod));
+        a.second.localeCompare(b.second) || a.secondVoy.localeCompare(b.secondVoy) ||
+        a.pod.localeCompare(b.pod) || a.spod.localeCompare(b.spod));
     return { groupBy, units, rows };
+}
+
+// Unit lists behind each clickable Box number (index → { title, units })
+window._tsUnitLists = [];
+
+function tsBoxLink(title, units, cls) {
+    const idx = window._tsUnitLists.push({ title, units }) - 1;
+    return `<button type="button" onclick="openTsUnitList(${idx})" title="Show container list"
+        class="underline decoration-dotted underline-offset-2 hover:text-indigo-600 cursor-pointer ${cls || ''}">${units.length}</button>`;
 }
 
 function renderTsCheck() {
@@ -5306,12 +5317,14 @@ function renderTsCheck() {
     if (!tbody || !kpis) return;
 
     const { groupBy, units, rows } = buildTsSummary();
-    document.getElementById('tsColFirst').textContent = groupBy === 'out' ? 'Carrier Out' : 'Carrier In';
-    document.getElementById('tsColSecond').textContent = groupBy === 'out' ? 'Carrier In' : 'Carrier Out';
-    document.getElementById('tsColFirstVoy').textContent = groupBy === 'out' ? 'Voyage Out' : 'Voyage In';
-    document.getElementById('tsColSecondVoy').textContent = groupBy === 'out' ? 'Voyage In' : 'Voyage Out';
+    const out = groupBy === 'out';
+    document.getElementById('tsColFirst').textContent = out ? 'Carrier Out' : 'Carrier In';
+    document.getElementById('tsColFirstVoy').textContent = out ? 'Voyage Out' : 'Voyage In';
+    document.getElementById('tsColSecond').textContent = out ? 'Carrier In' : 'Carrier Out';
+    document.getElementById('tsColSecondVoy').textContent = out ? 'Voyage In' : 'Voyage Out';
 
     const sumOf = (list, k) => list.reduce((s, r) => s + r[k], 0);
+    const allUnits = list => list.flatMap(r => r.units);
     const kpi = (label, value, color) => `
         <div class="rounded-xl border border-slate-200 bg-slate-50/60 px-4 py-3">
             <div class="text-[10px] font-bold uppercase tracking-wider text-slate-500">${label}</div>
@@ -5320,22 +5333,17 @@ function renderTsCheck() {
     kpis.innerHTML =
         kpi('TS Box', sumOf(rows, 'box'), 'text-indigo-600') +
         kpi('TS TEU', sumOf(rows, 'teu'), 'text-indigo-600') +
-        kpi('Carrier In', new Set(rows.map(r => groupBy === 'out' ? r.second : r.first)).size, 'text-slate-700') +
-        kpi('Carrier Out', new Set(rows.map(r => groupBy === 'out' ? r.first : r.second)).size, 'text-slate-700');
+        kpi('Carrier In', new Set(rows.map(r => out ? r.second : r.first)).size, 'text-slate-700') +
+        kpi('Carrier Out', new Set(rows.map(r => out ? r.first : r.second)).size, 'text-slate-700');
 
-    if (!window.invData || window.invData.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>';
-        return;
-    }
-    if (units.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400 italic">No transhipment units found in the Unit List.</td></tr>';
-        return;
-    }
-    if (rows.length === 0) {
-        tbody.innerHTML = '<tr><td colspan="10" class="text-center py-8 text-slate-400 italic">No match for this search.</td></tr>';
-        return;
-    }
+    const empty = msg => `<tr><td colspan="8" class="text-center py-8 text-slate-400 italic">${msg}</td></tr>`;
+    if (!window.invData || window.invData.length === 0) { tbody.innerHTML = empty('Upload Unit List first to generate TS summary.'); return; }
+    if (units.length === 0) { tbody.innerHTML = empty('No transhipment units found in the Unit List.'); return; }
+    if (rows.length === 0) { tbody.innerHTML = empty('No match for this search.'); return; }
 
+    window._tsUnitLists = [];
+    const labelIn = out ? 'Out' : 'In';
+    const labelOther = out ? 'In' : 'Out';
     let html = '';
     let i = 0;
     while (i < rows.length) {
@@ -5344,34 +5352,27 @@ function renderTsCheck() {
         const group = [];
         while (i < rows.length && rows[i].first === first && rows[i].firstVoy === firstVoy) group.push(rows[i++]);
         group.forEach((r, idx) => {
+            const title = `${r.first} ${r.firstVoy} (${labelIn}) → ${r.second} ${r.secondVoy} (${labelOther}) · POD ${r.pod} · SPOD ${r.spod}`;
             html += `<tr class="hover:bg-slate-50">
                 <td class="px-3 py-1.5 font-bold text-slate-800 align-top">${idx === 0 ? tsEsc(r.first) : ''}</td>
                 <td class="px-3 py-1.5 font-semibold text-slate-600 align-top">${idx === 0 ? tsEsc(r.firstVoy) : ''}</td>
                 <td class="px-3 py-1.5 text-slate-700">${tsEsc(r.second)}</td>
                 <td class="px-3 py-1.5 text-slate-600">${tsEsc(r.secondVoy)}</td>
+                <td class="px-3 py-1.5 font-semibold text-slate-700">${tsEsc(r.pod)}</td>
                 <td class="px-3 py-1.5 font-semibold text-slate-700">${tsEsc(r.spod)}</td>
-                <td class="px-3 py-1.5 text-center text-slate-600">${r.c20 || '-'}</td>
-                <td class="px-3 py-1.5 text-center text-slate-600">${r.c40 || '-'}</td>
-                <td class="px-3 py-1.5 text-center text-slate-600">${r.c45 || '-'}</td>
-                <td class="px-3 py-1.5 text-center font-bold text-slate-800">${r.box}</td>
+                <td class="px-3 py-1.5 text-center font-bold text-slate-800">${tsBoxLink(title, r.units)}</td>
                 <td class="px-3 py-1.5 text-center text-slate-600">${r.teu}</td>
             </tr>`;
         });
         html += `<tr class="bg-indigo-50/60 text-indigo-800 font-bold text-xs">
-            <td class="px-3 py-1.5" colspan="5">Subtotal ${tsEsc(first)} ${tsEsc(firstVoy)}</td>
-            <td class="px-3 py-1.5 text-center">${sumOf(group, 'c20')}</td>
-            <td class="px-3 py-1.5 text-center">${sumOf(group, 'c40')}</td>
-            <td class="px-3 py-1.5 text-center">${sumOf(group, 'c45')}</td>
-            <td class="px-3 py-1.5 text-center">${sumOf(group, 'box')}</td>
+            <td class="px-3 py-1.5" colspan="6">Subtotal ${tsEsc(first)} ${tsEsc(firstVoy)}</td>
+            <td class="px-3 py-1.5 text-center">${tsBoxLink(`Subtotal ${first} ${firstVoy} (${labelIn})`, allUnits(group))}</td>
             <td class="px-3 py-1.5 text-center">${sumOf(group, 'teu')}</td>
         </tr>`;
     }
     html += `<tr class="bg-slate-800 text-white font-black">
-        <td class="px-3 py-2" colspan="5">GRAND TOTAL</td>
-        <td class="px-3 py-2 text-center">${sumOf(rows, 'c20')}</td>
-        <td class="px-3 py-2 text-center">${sumOf(rows, 'c40')}</td>
-        <td class="px-3 py-2 text-center">${sumOf(rows, 'c45')}</td>
-        <td class="px-3 py-2 text-center">${sumOf(rows, 'box')}</td>
+        <td class="px-3 py-2" colspan="6">GRAND TOTAL</td>
+        <td class="px-3 py-2 text-center">${tsBoxLink('All transhipment units', allUnits(rows), 'hover:!text-indigo-200')}</td>
         <td class="px-3 py-2 text-center">${sumOf(rows, 'teu')}</td>
     </tr>`;
     tbody.innerHTML = html;
@@ -5380,23 +5381,70 @@ function renderTsCheck() {
 function exportTsCheckToExcel() {
     const { groupBy, rows } = buildTsSummary();
     if (rows.length === 0) { alert('No transhipment data to export.'); return; }
-    const h1 = groupBy === 'out' ? 'Carrier Out' : 'Carrier In';
-    const h2 = groupBy === 'out' ? 'Carrier In' : 'Carrier Out';
-    const v1 = groupBy === 'out' ? 'Voyage Out' : 'Voyage In';
-    const v2 = groupBy === 'out' ? 'Voyage In' : 'Voyage Out';
-    const data = [[h1, v1, h2, v2, 'SPOD', "20'", "40'", "45'", 'Box', 'TEU']];
-    rows.forEach(r => data.push([r.first, r.firstVoy, r.second, r.secondVoy, r.spod, r.c20, r.c40, r.c45, r.box, r.teu]));
+    const out = groupBy === 'out';
+    const data = [[out ? 'Carrier Out' : 'Carrier In', out ? 'Voyage Out' : 'Voyage In',
+        out ? 'Carrier In' : 'Carrier Out', out ? 'Voyage In' : 'Voyage Out', 'POD', 'SPOD', 'Box', 'TEU']];
+    rows.forEach(r => data.push([r.first, r.firstVoy, r.second, r.secondVoy, r.pod, r.spod, r.box, r.teu]));
     const sum = k => rows.reduce((s, r) => s + r[k], 0);
-    data.push(['GRAND TOTAL', '', '', '', '', sum('c20'), sum('c40'), sum('c45'), sum('box'), sum('teu')]);
+    data.push(['GRAND TOTAL', '', '', '', '', '', sum('box'), sum('teu')]);
     const wb = XLSX.utils.book_new();
     XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'TS Check');
+    XLSX.writeFile(wb, `NPCT1_TS_Check_${tsDateStamp()}.xlsx`);
+}
+
+function tsDateStamp() {
     const d = new Date();
-    const ts = `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
-    XLSX.writeFile(wb, `NPCT1_TS_Check_${ts}.xlsx`);
+    return `${d.getFullYear()}${String(d.getMonth() + 1).padStart(2, '0')}${String(d.getDate()).padStart(2, '0')}`;
+}
+
+// --- TS Check: container list modal ---
+let tsCurrentUnitList = null;
+
+function tsUnitRow(it) {
+    const slot = it._raw_slot || (it.block ? `${it.block}-${it.slot}-${it.row}` : '');
+    return [it.unit || '-', it.length || '-', it.conttype || '-', it.loadStatus || '-',
+        it.carrierIn || '-', it.voyageIn || '-', it.carrierOut || '-', it.voyageOut || '-',
+        it.pod || '-', it.spod || '-', slot || '-'];
+}
+const TS_UNIT_HEADERS = ['Unit', 'Size', 'Type', 'Load Status', 'Carrier In', 'Voyage In', 'Carrier Out', 'Voyage Out', 'POD', 'SPOD', 'Slot'];
+
+function openTsUnitList(idx) {
+    const entry = window._tsUnitLists[idx];
+    if (!entry) return;
+    tsCurrentUnitList = entry;
+    const units = [...entry.units].sort((a, b) => String(a.unit || '').localeCompare(String(b.unit || '')));
+    document.getElementById('tsUnitTitle').textContent = entry.title;
+    document.getElementById('tsUnitCount').textContent = `${units.length} container${units.length === 1 ? '' : 's'}`;
+    document.getElementById('tsUnitTableBody').innerHTML = units.map((it, n) => `<tr class="hover:bg-slate-50">
+        <td class="py-2 px-3 text-center text-slate-400">${n + 1}</td>
+        ${tsUnitRow(it).map((v, c) => `<td class="py-2 px-3 ${c === 0 ? 'font-bold text-slate-800 font-mono' : 'text-slate-600'} whitespace-nowrap">${tsEsc(v)}</td>`).join('')}
+    </tr>`).join('');
+    const modal = document.getElementById('tsUnitModal');
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+}
+
+function closeTsUnitList() {
+    const modal = document.getElementById('tsUnitModal');
+    modal.classList.remove('flex');
+    modal.classList.add('hidden');
+}
+
+function exportTsUnitListToExcel() {
+    if (!tsCurrentUnitList || tsCurrentUnitList.units.length === 0) return;
+    const units = [...tsCurrentUnitList.units].sort((a, b) => String(a.unit || '').localeCompare(String(b.unit || '')));
+    const data = [[tsCurrentUnitList.title], [], ['No', ...TS_UNIT_HEADERS]];
+    units.forEach((it, n) => data.push([n + 1, ...tsUnitRow(it)]));
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(data), 'TS Containers');
+    XLSX.writeFile(wb, `NPCT1_TS_Containers_${tsDateStamp()}.xlsx`);
 }
 
 window.renderTsCheck = renderTsCheck;
 window.exportTsCheckToExcel = exportTsCheckToExcel;
+window.openTsUnitList = openTsUnitList;
+window.closeTsUnitList = closeTsUnitList;
+window.exportTsUnitListToExcel = exportTsUnitListToExcel;
 
 function closeLongstayModal() {
     document.getElementById('longstayModal').classList.remove('flex');

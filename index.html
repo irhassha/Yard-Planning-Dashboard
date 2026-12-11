@@ -1282,7 +1282,7 @@
                             <option value="in">Group by Carrier In</option>
                             <option value="out">Group by Carrier Out</option>
                         </select>
-                        <input type="text" id="tsSearchInput" oninput="renderTsCheck()" placeholder="Search carrier / voyage / SPOD..."
+                        <input type="text" id="tsSearchInput" oninput="renderTsCheck()" placeholder="Search carrier / voyage / POD / unit..."
                             class="text-sm border border-slate-200 rounded-lg px-3 py-1.5 w-52 focus:outline-none focus:ring-2 focus:ring-indigo-200" />
                         <button onclick="exportTsCheckToExcel()" class="secondary-pill text-xs !px-3 !py-1.5 font-semibold flex items-center gap-1" style="color:#059669;border-color:#a7f3d0;">
                             <span class="material-symbols-outlined text-[16px]">download</span> Excel
@@ -1298,16 +1298,14 @@
                                 <th id="tsColFirstVoy" class="px-3 py-2 text-left border-b border-slate-200">Voyage In</th>
                                 <th id="tsColSecond" class="px-3 py-2 text-left border-b border-slate-200">Carrier Out</th>
                                 <th id="tsColSecondVoy" class="px-3 py-2 text-left border-b border-slate-200">Voyage Out</th>
+                                <th class="px-3 py-2 text-left border-b border-slate-200">POD</th>
                                 <th class="px-3 py-2 text-left border-b border-slate-200">SPOD</th>
-                                <th class="px-3 py-2 text-center border-b border-slate-200">20'</th>
-                                <th class="px-3 py-2 text-center border-b border-slate-200">40'</th>
-                                <th class="px-3 py-2 text-center border-b border-slate-200">45'</th>
                                 <th class="px-3 py-2 text-center border-b border-slate-200">Box</th>
                                 <th class="px-3 py-2 text-center border-b border-slate-200">TEU</th>
                             </tr>
                         </thead>
                         <tbody id="tsTableBody" class="divide-y divide-slate-100">
-                            <tr><td colspan="10" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>
+                            <tr><td colspan="8" class="text-center py-8 text-slate-400 italic">Upload Unit List first to generate TS summary.</td></tr>
                         </tbody>
                     </table>
                 </div>
@@ -2375,6 +2373,55 @@
             </div>
         </div>
     </div>
+    <!-- TS Check: container list modal -->
+    <div id="tsUnitModal" class="fixed inset-0 z-[200] bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-4" onclick="if(event.target===this)closeTsUnitList()">
+        <div class="bg-white rounded-2xl shadow-2xl w-full max-w-6xl max-h-[90vh] flex flex-col overflow-hidden">
+            <div class="flex justify-between items-start gap-4 p-5 border-b border-slate-100">
+                <div class="flex items-start gap-3 min-w-0">
+                    <div class="p-2 bg-indigo-500/10 rounded-lg text-indigo-600 shrink-0">
+                        <span class="material-symbols-outlined">sync_alt</span>
+                    </div>
+                    <div class="min-w-0">
+                        <h2 class="text-lg font-bold text-slate-800">TS Container List</h2>
+                        <p id="tsUnitTitle" class="text-xs text-slate-500 break-words"></p>
+                        <p id="tsUnitCount" class="text-xs font-bold text-indigo-600 mt-0.5"></p>
+                    </div>
+                </div>
+                <div class="flex items-center gap-2 shrink-0">
+                    <button onclick="exportTsUnitListToExcel()" class="px-4 py-2 bg-emerald-50 text-emerald-700 hover:bg-emerald-100 rounded-lg text-sm font-semibold transition-colors flex items-center gap-2 border border-emerald-200 shadow-sm">
+                        <span class="material-symbols-outlined text-[18px]">download</span> Export Excel
+                    </button>
+                    <button onclick="closeTsUnitList()" class="text-slate-400 hover:text-slate-600 transition-colors p-1 rounded-lg hover:bg-slate-100">
+                        <span class="material-symbols-outlined">close</span>
+                    </button>
+                </div>
+            </div>
+            <div class="p-5 overflow-auto bg-slate-50 flex-1">
+                <div class="overflow-x-auto rounded-xl border border-slate-200 bg-white">
+                    <table class="w-full text-left border-collapse text-sm">
+                        <thead class="bg-slate-50 text-slate-500 text-xs uppercase tracking-wider sticky top-0">
+                            <tr>
+                                <th class="py-2 px-3 border-b border-slate-200 text-center">No</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Unit</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Size</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Type</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Load Status</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Carrier In</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Voyage In</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Carrier Out</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Voyage Out</th>
+                                <th class="py-2 px-3 border-b border-slate-200">POD</th>
+                                <th class="py-2 px-3 border-b border-slate-200">SPOD</th>
+                                <th class="py-2 px-3 border-b border-slate-200">Slot</th>
+                            </tr>
+                        </thead>
+                        <tbody id="tsUnitTableBody" class="divide-y divide-slate-100"></tbody>
+                    </table>
+                </div>
+            </div>
+        </div>
+    </div>
+
     <!-- Longstay Modal -->
     <div id="longstayModal" class="fixed inset-0 z-[200] bg-slate-900/80 backdrop-blur-sm hidden items-center justify-center p-4 transition-opacity">
         <div class="bg-white rounded-2xl shadow-2xl w-full max-w-5xl max-h-[90vh] flex flex-col overflow-hidden transform transition-all">
