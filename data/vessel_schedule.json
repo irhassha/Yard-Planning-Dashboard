@@ -1,8 +1,23 @@
 {
-  "lastUpdated": "2026-12-26T17:16:11.032Z",
+  "lastUpdated": "2026-12-26T21:07:07.901Z",
   "totalScraped": 64,
-  "totalFiltered": 37,
+  "totalFiltered": 35,
   "vessels": [
+    {
+      "vessel": "JOSEPHINE MAERSK",
+      "line": "MCC",
+      "voyIn": "650S",
+      "voyOut": "651N",
+      "service": "IA1",
+      "status": "ACTIVE",
+      "etb": "2026-12-27 04:00:00",
+      "ata": "2026-12-27 02:05:52",
+      "etd": "2026-12-28 11:00:00",
+      "atd": "",
+      "openStacking": "2026-12-20 01:00:00",
+      "closingDocument": "2026-12-25 08:00:00",
+      "closingPhysic": "2026-12-25 10:00:00"
+    },
     {
       "vessel": "TS NAGOYA",
       "line": "TSL",
@@ -17,36 +32,6 @@
       "openStacking": "2026-12-20 01:00:00",
       "closingDocument": "2026-12-24 13:00:00",
       "closingPhysic": "2026-12-24 15:00:00"
-    },
-    {
-      "vessel": "EVER OBEY",
-      "line": "EMA",
-      "voyIn": "0504-060S",
-      "voyOut": "0504-060N",
-      "service": "CIT",
-      "status": "ACTIVE",
-      "etb": "2026-12-26 07:00:00",
-      "ata": "2026-12-26 07:10:00",
-      "etd": "2026-12-27 03:00:00",
-      "atd": "",
-      "openStacking": "2026-12-22 01:00:00",
-      "closingDocument": "2026-12-24 21:59:00",
-      "closingPhysic": "2026-12-24 23:59:00"
-    },
-    {
-      "vessel": "SPIL NISAKA",
-      "line": "MCC",
-      "voyIn": "651S",
-      "voyOut": "652W",
-      "service": "IN1",
-      "status": "ACTIVE",
-      "etb": "2026-12-25 08:00:00",
-      "ata": "2026-12-25 07:55:00",
-      "etd": "2026-12-27 01:00:00",
-      "atd": "",
-      "openStacking": "2026-12-19 01:00:00",
-      "closingDocument": "2026-12-23 12:00:00",
-      "closingPhysic": "2026-12-23 14:00:00"
     },
     {
       "vessel": "BG.LL 2507/TB.LL CLARA",
@@ -527,21 +512,6 @@
       "openStacking": "2026-12-23 01:00:00",
       "closingDocument": "2026-12-26 05:00:00",
       "closingPhysic": "2026-12-26 07:00:00"
-    },
-    {
-      "vessel": "JOSEPHINE MAERSK",
-      "line": "MCC",
-      "voyIn": "650S",
-      "voyOut": "651N",
-      "service": "IA1",
-      "status": "REGISTER",
-      "etb": "2026-12-27 04:00:00",
-      "ata": "",
-      "etd": "2026-12-28 11:00:00",
-      "atd": "",
-      "openStacking": "2026-12-20 01:00:00",
-      "closingDocument": "2026-12-25 08:00:00",
-      "closingPhysic": "2026-12-25 10:00:00"
     },
     {
       "vessel": "BG. LL 2517 / TB.LL LILY",
