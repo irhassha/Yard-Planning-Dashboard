@@ -1,8 +1,23 @@
 {
-  "lastUpdated": "2026-12-26T21:07:07.901Z",
+  "lastUpdated": "2026-12-27T02:57:03.715Z",
   "totalScraped": 64,
   "totalFiltered": 35,
   "vessels": [
+    {
+      "vessel": "EVER BEFIT",
+      "line": "EMA",
+      "voyIn": "1219-083B",
+      "voyOut": "1219-083B",
+      "service": "JPI-B",
+      "status": "ACTIVE",
+      "etb": "2026-12-27 05:00:00",
+      "ata": "2026-12-27 06:58:08",
+      "etd": "2026-12-28 04:00:00",
+      "atd": "",
+      "openStacking": "2026-12-23 01:00:00",
+      "closingDocument": "2026-12-26 05:00:00",
+      "closingPhysic": "2026-12-26 07:00:00"
+    },
     {
       "vessel": "JOSEPHINE MAERSK",
       "line": "MCC",
@@ -415,7 +430,7 @@
       "voyOut": "1S",
       "service": "ADI",
       "status": "REGISTER",
-      "etb": "2026-12-29 13:00:00",
+      "etb": "2026-12-29 08:30:00",
       "ata": "",
       "etd": "2026-12-30 13:00:00",
       "atd": "",
@@ -497,21 +512,6 @@
       "openStacking": "2026-12-24 01:00:00",
       "closingDocument": "2026-12-26 21:59:00",
       "closingPhysic": "2026-12-26 23:59:00"
-    },
-    {
-      "vessel": "EVER BEFIT",
-      "line": "EMA",
-      "voyIn": "1219-083B",
-      "voyOut": "1219-083B",
-      "service": "JPI-B",
-      "status": "REGISTER",
-      "etb": "2026-12-27 05:00:00",
-      "ata": "",
-      "etd": "2026-12-28 04:00:00",
-      "atd": "",
-      "openStacking": "2026-12-23 01:00:00",
-      "closingDocument": "2026-12-26 05:00:00",
-      "closingPhysic": "2026-12-26 07:00:00"
     },
     {
       "vessel": "BG. LL 2517 / TB.LL LILY",
