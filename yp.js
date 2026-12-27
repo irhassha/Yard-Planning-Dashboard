@@ -295,6 +295,7 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
     if (!e.target.files[0]) return;
     const loader = document.getElementById('loadingOverlay');
     loader.classList.remove('hidden');
+    const file = e.target.files[0];
     const reader = new FileReader();
     reader.onload = function (evt) {
         try {
@@ -504,6 +505,8 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
             const projectionBody = document.getElementById('projectionBody');
             if (projectionBody) projectionBody.innerHTML = '<tr><td colspan="10" class="px-4 py-6 text-center text-slate-400 italic">Upload Preplan to generate projection.</td></tr>';
 
+            if (typeof window.archiveUnitList === 'function') window.archiveUnitList(file);
+
             setProgress(100, "Selesai!");
             setTimeout(() => {
                 loader.classList.add('hidden');
@@ -513,7 +516,7 @@ document.getElementById('fileInv').addEventListener('change', function (e) {
             }, 500);
         } catch (err) { alert("Error: " + err.message); loader.classList.add('hidden'); }
     };
-    reader.readAsArrayBuffer(e.target.files[0]);
+    reader.readAsArrayBuffer(file);
 });
 
 // --- TAB 1: OVERVIEW RENDER ---
