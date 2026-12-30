@@ -2061,6 +2061,11 @@ function getUpcomingBerthingCalls() {
         .sort((a, b) => a.etb - b.etb);
 }
 
+function formatEtbDateTime(d) {
+    const pad = n => String(n).padStart(2, '0');
+    return `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
+}
+
 function renderUpcomingAnomalies(elementId, anomalyRows, upcoming, colorClass) {
     const el = document.getElementById(elementId);
     if (!el) return;
@@ -2079,14 +2084,11 @@ function renderUpcomingAnomalies(elementId, anomalyRows, upcoming, colorClass) {
     // The voyage is only needed to tell two calls of the same carrier apart
     const label = v => affected.filter(o => o.carrier === v.carrier).length > 1 ? `${v.carrier} ${v.voyage}` : v.carrier;
 
-    const pad = n => String(n).padStart(2, '0');
-    const formatEtb = d => `${pad(d.getDate())}/${pad(d.getMonth() + 1)} ${pad(d.getHours())}:${pad(d.getMinutes())}`;
-
     const list = affected.map(v => `
             <div class="flex items-center justify-between gap-2 text-[11px]">
                 <span class="font-bold text-slate-700">${escapeHtml(label(v))}</span>
                 <span class="flex items-center gap-2 whitespace-nowrap">
-                    <span class="text-slate-500">ETB ${formatEtb(v.etb)}</span>
+                    <span class="text-slate-500">ETB ${formatEtbDateTime(v.etb)}</span>
                     <span class="font-black ${colorClass} min-w-[3rem] text-right">${v.count} ${v.count === 1 ? 'row' : 'rows'}</span>
                 </span>
             </div>`).join('');
@@ -2126,6 +2128,12 @@ window.closeAnomaliesModal = function () {
     }
 };
 
+// Opens the slot view of an anomaly location (BLOCK-SLOT-ROW) with its row highlighted
+window.showAnomalySlot = function (location) {
+    const [, block, slot, row] = location.match(/^(.+)-(\d+)-(\d+)$/) || [];
+    if (block) showYardSlotDetail(block, parseInt(slot), parseInt(row));
+};
+
 window.showAllAnomalies = function (focusType = null) {
     if (!window.invData || window.invData.length === 0) return;
 
@@ -2134,6 +2142,7 @@ window.showAllAnomalies = function (focusType = null) {
 
     const { mixVesselRows, mixSpodRows, mixWcRows } = window.calculateYardAnomalies();
     window.renderYardAnomaliesSummary();
+    const upcoming = getUpcomingBerthingCalls();
 
     // Summary Cards at Top of modal
     let html = `
@@ -2197,17 +2206,33 @@ window.showAllAnomalies = function (focusType = null) {
         }
 
         let tableRows = '';
-        // Sort by rowKey
-        anomalies.sort((a, b) => a.rowKey.localeCompare(b.rowKey));
-        anomalies.forEach(anomaly => {
+        // Critical HK rows first (soonest ETB), then by location
+        const rows = anomalies
+            .map(anomaly => ({ ...anomaly, critical: upcoming.filter(v => anomaly.calls.some(k => v.keys.has(k))) }))
+            .sort((a, b) => {
+                const etbA = a.critical.length ? a.critical[0].etb.getTime() : Infinity;
+                const etbB = b.critical.length ? b.critical[0].etb.getTime() : Infinity;
+                return (etbA === etbB ? 0 : etbA - etbB) || a.rowKey.localeCompare(b.rowKey);
+            });
+        const criticalCount = rows.filter(r => r.critical.length).length;
+        rows.forEach(anomaly => {
+            const criticalHtml = anomaly.critical.map(v => `
+                <div class="flex items-center gap-2 whitespace-nowrap">
+                    <span class="bg-red-600 text-white px-1.5 py-0.5 rounded text-[10px] font-black">${escapeHtml(v.carrier)}</span>
+                    <span class="text-[11px] font-semibold text-slate-600">ETB ${formatEtbDateTime(v.etb)}</span>
+                </div>`).join('');
             let details = '';
             if (anomaly.vessels) details = anomaly.vessels.join(', ');
             else if (anomaly.spods) details = anomaly.spods.join(', ');
             else if (anomaly.wcs) details = anomaly.wcs.join(', ');
 
             tableRows += `
-                    <tr class="hover:bg-slate-50 transition-colors">
-                        <td class="px-4 py-2 font-bold text-slate-700 border-r border-slate-100 whitespace-nowrap">${anomaly.rowKey}</td>
+                    <tr class="${anomaly.critical.length ? 'bg-red-50/40 ' : ''}hover:bg-slate-50 transition-colors">
+                        <td class="px-4 py-2 border-r border-slate-100 whitespace-nowrap">
+                            <button type="button" data-location="${escapeHtml(anomaly.rowKey)}" onclick="showAnomalySlot(this.dataset.location)" title="Open Slot View"
+                                class="inline-flex items-center gap-1 font-bold text-blue-600 underline hover:text-blue-800">${escapeHtml(anomaly.rowKey)}</button>
+                        </td>
+                        <td class="px-4 py-2 border-r border-slate-100"><div class="space-y-1">${criticalHtml || '<span class="text-slate-300">-</span>'}</div></td>
                         <td class="px-4 py-2 text-center border-r border-slate-100">
                             <span class="${bgClass} ${colorClass} px-2 py-0.5 rounded font-bold whitespace-nowrap text-[10px] uppercase border ${borderClass}">${typeLabel}</span>
                         </td>
@@ -2220,14 +2245,15 @@ window.showAllAnomalies = function (focusType = null) {
                 <div id="${sectionId}" class="mb-6 border border-slate-200 rounded-xl overflow-hidden shadow-sm">
                     <div class="px-4 py-3 bg-slate-50 border-b border-slate-200 flex items-center gap-2">
                         <span class="material-symbols-outlined text-[18px] ${colorClass}">${icon}</span>
-                        <h5 class="font-bold text-sm text-slate-700">${title} <span class="ml-2 text-xs font-normal text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">${anomalies.length} found</span></h5>
+                        <h5 class="font-bold text-sm text-slate-700">${title} <span class="ml-2 text-xs font-normal text-slate-500 bg-white px-2 py-0.5 rounded-full border border-slate-200">${anomalies.length} found</span>${criticalCount ? `<span class="ml-1 text-xs font-bold text-white bg-red-600 px-2 py-0.5 rounded-full">${criticalCount} critical HK</span>` : ''}</h5>
                     </div>
                     <div class="overflow-x-auto bg-white">
                         <table class="w-full text-left">
                             <thead class="bg-slate-50/50 text-[11px] uppercase text-slate-500 font-bold border-b border-slate-100">
                                 <tr>
-                                    <th class="px-4 py-2 border-r border-slate-100 w-1/4">Location</th>
-                                    <th class="px-4 py-2 border-r border-slate-100 w-1/4 text-center">Type</th>
+                                    <th class="px-4 py-2 border-r border-slate-100 w-1/5">Location</th>
+                                    <th class="px-4 py-2 border-r border-slate-100 w-1/4">Critical HK</th>
+                                    <th class="px-4 py-2 border-r border-slate-100 w-1/6 text-center">Type</th>
                                     <th class="px-4 py-2">Details</th>
                                 </tr>
                             </thead>
@@ -2263,6 +2289,12 @@ window.showAllAnomalies = function (focusType = null) {
 // Close modal on Escape
 document.addEventListener('keydown', (e) => {
     if (e.key === 'Escape') {
+        // The slot view opens on top of the anomalies pop-up, so it closes first
+        const drawer = document.getElementById('clusterDetailDrawer');
+        if (drawer && !drawer.classList.contains('translate-x-full')) {
+            window.closeClusterDetailDrawer();
+            return;
+        }
         window.closeAnomaliesModal();
     }
 });
@@ -4980,7 +5012,8 @@ window.showClusterDetail = function (carrier, service, block, part) {
     });
 
     // Get max tier for the block from activeCapacity
-    const blockTierMax = (activeCapacity[block] && activeCapacity[block].tier) || 5;
+    // Tier can be fractional (4.5 average); the grid needs whole tiers
+    const blockTierMax = Math.ceil((activeCapacity[block] && activeCapacity[block].tier) || 5);
 
     // Build SPOD legend
     let spodLegendHtml = '';

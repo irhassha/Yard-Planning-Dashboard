@@ -888,7 +888,8 @@ document.addEventListener('DOMContentLoaded', () => {
     });
 });
 
-function showYardSlotDetail(block, slotNum) {
+// highlightRow (optional): row to point out in the slot view
+function showYardSlotDetail(block, slotNum, highlightRow = null) {
     if (!invData || !invData.length) return;
 
     const BLOCK_E_CFG = {
@@ -922,6 +923,12 @@ function showYardSlotDetail(block, slotNum) {
         return { slot: s, row: r };
     }
 
+    if (cfgE && highlightRow) {
+        const pos = getEContainerPos({ slot: slotNum, row: highlightRow }, cfgE.rows);
+        slotNum = pos.slot;
+        highlightRow = pos.row;
+    }
+
     const blockRows = invData.filter(it => norm(it.block) === targetNorm);
     if (blockRows.length === 0 && !cfgE) return;
 
@@ -947,7 +954,8 @@ function showYardSlotDetail(block, slotNum) {
     const parseTier = raw => { if (!raw) return 1; const s = String(raw); if (!s.includes('-')) return 1; const p = s.split('-'); return p.length >= 4 ? (parseInt(p[3])||1) : (p.length >= 3 ? (parseInt(p[p.length-1])||1) : 1); };
     const parseRow = raw => { if (!raw) return 1; const s = String(raw); if (!s.includes('-')) return 1; const p = s.split('-'); return p.length >= 3 ? (parseInt(p[2])||1) : 1; };
     const CAP = typeof activeCapacity !== 'undefined' ? activeCapacity : DEFAULT_CAPACITY;
-    const blockTierMax = (CAP[block] && CAP[block].tier) || 5;
+    // Tier can be fractional (4.5 average); the grid needs whole tiers
+    const blockTierMax = Math.ceil((CAP[block] && CAP[block].tier) || 5);
     const rowTierMap = {}; let maxTier = blockTierMax;
     slotRows.forEach(it => {
         let r = it.row || parseRow(it._raw_slot);
@@ -983,7 +991,7 @@ function showYardSlotDetail(block, slotNum) {
         ${othCnt > 0 ? `<span class="text-xs text-slate-400">(+${othCnt} other)</span>` : ''}
     </div>`;
     h += `<div class="overflow-x-auto custom-scrollbar"><table class="border-collapse text-[10px]"><thead><tr>`;
-    allRows.forEach(r => { h += `<th class="py-2 px-3 border border-slate-200 bg-slate-50 text-center font-bold text-slate-600 min-w-[72px]">${String(r).padStart(2,'0')}</th>`; });
+    allRows.forEach(r => { h += `<th class="py-2 px-3 border text-center font-bold min-w-[72px] ${r === highlightRow ? 'border-red-600 bg-red-600 text-white' : 'border-slate-200 bg-slate-50 text-slate-600'}">${String(r).padStart(2,'0')}</th>`; });
     h += `</tr></thead><tbody>`;
     for (let t = maxTier; t >= 1; t--) {
         h += `<tr>`;
@@ -1050,7 +1058,7 @@ function showYardSlotDetail(block, slotNum) {
 
     const cd = document.getElementById('clusterDetailContent');
     if (!cd) return;
-    cd.innerHTML = `<div class="mb-3"><div class="flex items-center gap-2 mb-1"><span class="text-lg font-black text-slate-800">Block ${block}</span><span class="text-slate-300">&middot;</span><span class="text-lg font-bold text-indigo-600">Slot ${slotNum}</span></div></div>${h}${summaryHtml}`;
+    cd.innerHTML = `<div class="mb-3"><div class="flex items-center gap-2 mb-1"><span class="text-lg font-black text-slate-800">Block ${block}</span><span class="text-slate-300">&middot;</span><span class="text-lg font-bold text-indigo-600">Slot ${slotNum}</span>${highlightRow ? `<span class="text-slate-300">&middot;</span><span class="text-lg font-bold text-red-600">Row ${highlightRow}</span>` : ''}</div></div>${h}${summaryHtml}`;
     const drawer = document.getElementById('clusterDetailDrawer');
     const overlay = document.getElementById('clusterDetailOverlay');
     if (overlay) overlay.classList.remove('hidden');
