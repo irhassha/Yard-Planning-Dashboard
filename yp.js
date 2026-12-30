@@ -1933,10 +1933,13 @@ window.calculateYardAnomalies = function () {
         const items = rowItems[rowKey];
         const uniqueVessels = new Set();
         const uniqueCalls = new Set();
+        const uniqueSizes = new Set();
         const uniqueSpods = new Set();
         const uniqueWcs = new Set();
 
         items.forEach(it => {
+            const len = String(it.length || '');
+            uniqueSizes.add(len.startsWith('20') ? '20' : (len.startsWith('45') ? '45' : '40'));
             const c = String(it.carrier || '').trim().toUpperCase();
             if (c && c !== '0' && c !== 'NIL' && c !== '-') {
                 uniqueVessels.add(c);
@@ -1959,13 +1962,13 @@ window.calculateYardAnomalies = function () {
         });
 
         if (uniqueVessels.size >= 2) {
-            mixVesselRows.push({ rowKey, vessels: Array.from(uniqueVessels), calls: Array.from(uniqueCalls) });
+            mixVesselRows.push({ rowKey, vessels: Array.from(uniqueVessels), calls: Array.from(uniqueCalls), sizes: Array.from(uniqueSizes).sort() });
         }
         if (uniqueSpods.size >= 2) {
-            mixSpodRows.push({ rowKey, spods: Array.from(uniqueSpods), calls: Array.from(uniqueCalls) });
+            mixSpodRows.push({ rowKey, spods: Array.from(uniqueSpods), calls: Array.from(uniqueCalls), sizes: Array.from(uniqueSizes).sort() });
         }
         if (uniqueWcs.size >= 2) {
-            mixWcRows.push({ rowKey, wcs: Array.from(uniqueWcs), calls: Array.from(uniqueCalls) });
+            mixWcRows.push({ rowKey, wcs: Array.from(uniqueWcs), calls: Array.from(uniqueCalls), sizes: Array.from(uniqueSizes).sort() });
         }
     });
 
@@ -2216,11 +2219,9 @@ window.showAllAnomalies = function (focusType = null) {
             });
         const criticalCount = rows.filter(r => r.critical.length).length;
         rows.forEach(anomaly => {
-            const criticalHtml = anomaly.critical.map(v => `
-                <div class="flex items-center gap-2 whitespace-nowrap">
-                    <span class="bg-red-600 text-white px-1.5 py-0.5 rounded text-[10px] font-black">${escapeHtml(v.carrier)}</span>
-                    <span class="text-[11px] font-semibold text-slate-600">ETB ${formatEtbDateTime(v.etb)}</span>
-                </div>`).join('');
+            const criticalHtml = anomaly.critical.length
+                ? '<span class="bg-red-600 text-white px-2 py-0.5 rounded text-[10px] font-black whitespace-nowrap">HK Immediately</span>'
+                : '<span class="text-slate-300">-</span>';
             let details = '';
             if (anomaly.vessels) details = anomaly.vessels.join(', ');
             else if (anomaly.spods) details = anomaly.spods.join(', ');
@@ -2232,7 +2233,8 @@ window.showAllAnomalies = function (focusType = null) {
                             <button type="button" data-location="${escapeHtml(anomaly.rowKey)}" onclick="showAnomalySlot(this.dataset.location)" title="Open Slot View"
                                 class="inline-flex items-center gap-1 font-bold text-blue-600 underline hover:text-blue-800">${escapeHtml(anomaly.rowKey)}</button>
                         </td>
-                        <td class="px-4 py-2 border-r border-slate-100"><div class="space-y-1">${criticalHtml || '<span class="text-slate-300">-</span>'}</div></td>
+                        <td class="px-4 py-2 text-center font-bold text-slate-700 border-r border-slate-100 whitespace-nowrap">${anomaly.sizes.join(' / ')}</td>
+                        <td class="px-4 py-2 text-center border-r border-slate-100">${criticalHtml}</td>
                         <td class="px-4 py-2 text-center border-r border-slate-100">
                             <span class="${bgClass} ${colorClass} px-2 py-0.5 rounded font-bold whitespace-nowrap text-[10px] uppercase border ${borderClass}">${typeLabel}</span>
                         </td>
@@ -2252,7 +2254,8 @@ window.showAllAnomalies = function (focusType = null) {
                             <thead class="bg-slate-50/50 text-[11px] uppercase text-slate-500 font-bold border-b border-slate-100">
                                 <tr>
                                     <th class="px-4 py-2 border-r border-slate-100 w-1/5">Location</th>
-                                    <th class="px-4 py-2 border-r border-slate-100 w-1/4">Critical HK</th>
+                                    <th class="px-4 py-2 border-r border-slate-100 w-[10%] text-center">Size</th>
+                                    <th class="px-4 py-2 border-r border-slate-100 w-1/6 text-center">Critical HK</th>
                                     <th class="px-4 py-2 border-r border-slate-100 w-1/6 text-center">Type</th>
                                     <th class="px-4 py-2">Details</th>
                                 </tr>
