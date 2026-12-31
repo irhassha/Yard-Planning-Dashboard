@@ -165,6 +165,20 @@ function cleanReplanKey(str) {
     return normalizeReplan(str).replace(/[^a-z0-9]/g, '');
 }
 
+// 'EMPTY', 'FULL', or '' when the status is not given
+function loadStatusReplan(value) {
+    const status = normalizeReplan(value).toUpperCase();
+    if (!status) return '';
+    return (status.includes('EMPTY') || ['E', 'MT', 'MTY'].includes(status)) ? 'EMPTY' : 'FULL';
+}
+
+// Load status of a unit in the Unit List, for pasted data without a load status column
+function findUnitLoadStatusReplan(unit) {
+    const key = cleanReplanKey(unit);
+    const item = key ? (window.invData || []).find(it => cleanReplanKey(it.unit) === key) : null;
+    return item ? loadStatusReplan(item.loadStatus) : '';
+}
+
 function updatePriorityButtonsReplan() {
     const styles = {
         NORMAL: { active: 'bg-emerald-50 text-emerald-700 border-emerald-300', inactive: 'bg-white text-slate-500 border-slate-200' },
@@ -214,7 +228,7 @@ function analyzeReplan() {
 
     // Parse ALL data rows (line 1..N)
     parsedContainersReplan = [];
-    const targetKeys = ['Unit', 'Service Out', 'Carrier Out', 'SPOD', 'Unit length', 'Wt. cl.', 'Cont. type', 'Unit height'];
+    const targetKeys = ['Unit', 'Service Out', 'Carrier Out', 'SPOD', 'Unit length', 'Wt. cl.', 'Cont. type', 'Unit height', 'Load status'];
 
     for (let i = 1; i < lines.length; i++) {
         const vals = lines[i].split('\t').map(v => v.trim());
@@ -230,6 +244,8 @@ function analyzeReplan() {
             return idx !== -1 ? vals[idx] : "-";
         };
 
+        const loadStatus = loadStatusReplan(findVal('Load status')) || findUnitLoadStatusReplan(findVal('Unit'));
+
         parsedContainersReplan.push({
             values: vals,
             parsed: {
@@ -241,8 +257,12 @@ function analyzeReplan() {
                 wt: findVal('Wt. cl.'),
                 type: findVal('Cont. type'),
                 height: findVal('Unit height'),
+                loadStatus,
             },
-            display: targetKeys.reduce((o, k) => { o[k] = getRawVal(k); return o; }, {})
+            display: {
+                ...targetKeys.reduce((o, k) => { o[k] = getRawVal(k); return o; }, {}),
+                'Load status': loadStatus || 'Unknown'
+            }
         });
     }
 
@@ -260,7 +280,7 @@ function analyzeReplan() {
 }
 
 function renderComparisonTableReplan() {
-    const targetKeys = ['Unit', 'Service Out', 'Carrier Out', 'SPOD', 'Unit length', 'Wt. cl.', 'Cont. type', 'Unit height'];
+    const targetKeys = ['Unit', 'Service Out', 'Carrier Out', 'SPOD', 'Unit length', 'Wt. cl.', 'Cont. type', 'Unit height', 'Load status'];
     const container = document.getElementById('replanPreviewContainer');
     if (!container) return;
 
@@ -291,6 +311,9 @@ function renderComparisonTableReplan() {
                             ${targetKeys.map(k => {
                                 const val = c.display[k] || '-';
                                 const isUnit = k === 'Unit';
+                                if (k === 'Load status' && val === 'Unknown') {
+                                    return `<td class="px-3 py-2.5 whitespace-nowrap font-bold text-red-600" title="Not in the pasted data or the Unit List, so empty and full are not separated">Unknown</td>`;
+                                }
                                 return `<td class="px-3 py-2.5 font-mono whitespace-nowrap ${isUnit ? 'font-bold text-slate-800' : 'text-slate-600'}">${val}</td>`;
                             }).join('')}
                         </tr>
@@ -325,6 +348,9 @@ function selectContainerReplan(idx) {
 
     // Run matching logic
     currentReplanMatches = db.filter(item => {
+        // Required in every mode: never mix empty and full (skipped only when the status is unknown)
+        if (target.loadStatus && loadStatusReplan(item.loadStatus) !== target.loadStatus) return false;
+
         const matchSvc = normalizeReplan(item.service) === target.svc;
         const matchCarr = normalizeReplan(item.carrier) === target.carr;
         const matchLen = normalizeReplan(item.length) === target.len;
@@ -427,7 +453,7 @@ function calculateAvailableSlotsReplan() {
             <div class="p-6 bg-red-50 border border-red-200 rounded-xl text-center">
                 <span class="material-symbols-outlined text-red-500 text-3xl mb-2">error</span>
                 <p class="text-red-700 font-bold">No matching stacks found in Unit List.</p>
-                <p class="text-xs text-red-500 mt-1">Check Service, Carrier, SPOD, Dimensions, and Weight Class.</p>
+                <p class="text-xs text-red-500 mt-1">Check Service, Carrier, SPOD, Dimensions, Weight Class, and Load Status.</p>
             </div>`;
         filterContainer.classList.add('hidden');
         return;
